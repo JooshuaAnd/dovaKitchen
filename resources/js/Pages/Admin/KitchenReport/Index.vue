@@ -462,14 +462,6 @@ const totalWeeklyOrders = computed(() => {
                                     Daftar seluruh pelanggan yang telah membayar dan harus disiapkan makanannya pada hari ini
                                 </p>
                             </div>
-                            <div class="flex items-center space-x-2">
-                                <span class="bg-white px-2.5 py-1 rounded-md text-xs font-bold text-gray-800 border border-gray-300 shadow-2xs">
-                                    {{ (filterOrders(activeDay.customer_orders) || []).length }} Pemesan
-                                </span>
-                                <span class="bg-gray-900 px-2.5 py-1 rounded-md text-xs font-bold text-white shadow-2xs">
-                                    {{ activeDay.total_portions || 0 }} Total Porsi
-                                </span>
-                            </div>
                         </div>
 
                         <!-- Orders List / Empty States -->

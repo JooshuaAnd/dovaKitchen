@@ -13,8 +13,7 @@ import {
     DollarSign,
     ShoppingCart,
     Clock,
-    Activity,
-    CheckCircle2
+    Activity
 } from 'lucide-vue-next';
 import dayjs from 'dayjs';
 import UserDetailModal from './Partials/UserDetailModal.vue';
@@ -209,12 +208,6 @@ const filterBySegment = (segmentKey) => {
                         Daftar kustomer, segmentasi matriks RFM, dan pengelolaan voucher diskon personal.
                     </p>
                 </div>
-            </div>
-
-            <!-- Flash Message -->
-            <div v-if="$page.props.flash?.success" class="p-3 bg-white border border-black rounded flex items-center text-xs font-bold text-gray-900">
-                <CheckCircle2 class="w-4 h-4 text-black mr-2 shrink-0" />
-                <span>{{ $page.props.flash.success }}</span>
             </div>
 
             <!-- 1. CORE KPI SUMMARY CARDS (Flat 2-Tone: Hitam, Putih, Merah) -->

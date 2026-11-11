@@ -57,7 +57,7 @@ const updateProfile = () => {
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700">Tanggal Lahir (CRM Birthday)</label>
+                            <label class="block text-sm font-bold text-gray-700">Tanggal Lahir </label>
                             <input v-model="profileForm.date_of_birth" type="date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
                             <p class="text-xs text-gray-500 mt-1">Digunakan untuk klaim kado voucher ulang tahun 20%.</p>
                             <div v-if="profileForm.errors.date_of_birth" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.date_of_birth }}</div>

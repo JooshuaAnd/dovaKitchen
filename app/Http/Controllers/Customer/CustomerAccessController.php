@@ -61,6 +61,7 @@ class CustomerAccessController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'date_of_birth' => ['required', 'date', 'before:today'],
         ]);
 
         if (User::where('phone', $phone)->exists()) {
@@ -74,6 +75,7 @@ class CustomerAccessController extends Controller
         $user = User::create([
             'name' => $validated['name'],
             'phone' => $phone,
+            'date_of_birth' => $validated['date_of_birth'],
             'email' => null,
             'password' => null,
         ]);

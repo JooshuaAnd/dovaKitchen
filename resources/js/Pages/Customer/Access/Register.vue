@@ -11,6 +11,7 @@ const props = defineProps({
 
 const form = useForm({
     name: '',
+    date_of_birth: '',
 });
 
 const submit = () => {
@@ -27,7 +28,7 @@ const submit = () => {
                 <ChefHat class="w-12 h-12" />
             </Link>
             <h1 class="mt-5 text-3xl font-black text-gray-900">Kenalan Dulu</h1>
-            <p class="mt-2 text-sm text-gray-600">Cukup isi nama sebelum memilih menu.</p>
+            <p class="mt-2 text-sm text-gray-600">Isi nama dan tanggal lahir sebelum memilih menu.</p>
         </div>
 
         <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
@@ -41,6 +42,12 @@ const submit = () => {
                     <label for="name" class="block text-sm font-bold text-gray-700">Nama Lengkap</label>
                     <input id="name" v-model="form.name" type="text" autocomplete="name" required placeholder="Contoh: Budi Santoso" class="mt-1 block w-full px-3.5 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 sm:text-sm">
                     <p v-if="form.errors.name" class="mt-1 text-xs font-semibold text-red-600">{{ form.errors.name }}</p>
+                </div>
+
+                <div>
+                    <label for="date_of_birth" class="block text-sm font-bold text-gray-700">Tanggal Lahir</label>
+                    <input id="date_of_birth" v-model="form.date_of_birth" type="date" required class="mt-1 block w-full px-3.5 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 sm:text-sm">
+                    <p v-if="form.errors.date_of_birth" class="mt-1 text-xs font-semibold text-red-600">{{ form.errors.date_of_birth }}</p>
                 </div>
 
                 <button type="submit" :disabled="form.processing" class="w-full flex justify-center py-3 px-4 rounded-xl text-sm font-black text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors">

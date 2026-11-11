@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\Voucher;
 use App\Models\VoucherTemplate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -79,5 +80,34 @@ class VoucherManagementTest extends TestCase
                 ->has('templates', 1)
                 ->where('templates.0.rfm_segment', 'Champions')
             );
+    }
+
+    public function test_expired_vouchers_are_removed_when_management_page_is_opened(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'cleanup-admin@example.com', 'password' => bcrypt('password'), 'is_admin' => true]);
+        $customer = User::create(['name' => 'Customer', 'email' => 'cleanup-customer@example.com', 'password' => bcrypt('password')]);
+
+        $expiredTemplate = VoucherTemplate::create([
+            'title' => 'Template Kedaluwarsa', 'code_prefix' => 'EXPIRED', 'rfm_segment' => 'Champions',
+            'discount_type' => 'percentage', 'discount_value' => 10, 'min_purchase' => 0,
+            'valid_until' => now()->subDay(),
+        ]);
+        $expiredVoucher = Voucher::create([
+            'user_id' => $customer->id, 'code' => 'EXPIRED-001', 'discount_type' => 'percentage',
+            'discount_value' => 10, 'min_purchase' => 0, 'valid_until' => now()->subDay(),
+        ]);
+        $usedExpiredVoucher = Voucher::create([
+            'user_id' => $customer->id, 'code' => 'USED-EXPIRED-001', 'discount_type' => 'percentage',
+            'discount_value' => 10, 'min_purchase' => 0, 'valid_until' => now()->subDay(), 'is_used' => true,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.vouchers.index'))->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Vouchers/Index')
+            ->has('templates', 0)
+        );
+
+        $this->assertDatabaseMissing('voucher_templates', ['id' => $expiredTemplate->id]);
+        $this->assertDatabaseMissing('vouchers', ['id' => $expiredVoucher->id]);
+        $this->assertDatabaseHas('vouchers', ['id' => $usedExpiredVoucher->id]);
     }
 }

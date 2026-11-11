@@ -34,6 +34,7 @@ class CustomerAccessTest extends TestCase
 
         $this->post(route('customer-access.register'), [
             'name' => 'Customer Baru',
+            'date_of_birth' => '1995-06-15',
         ])->assertRedirect(route('dietary-setup'));
 
         $this->assertAuthenticated();
@@ -43,5 +44,6 @@ class CustomerAccessTest extends TestCase
             'email' => null,
             'password' => null,
         ]);
+        $this->assertSame('1995-06-15', User::where('phone', '6281311112222')->first()->date_of_birth->toDateString());
     }
 }

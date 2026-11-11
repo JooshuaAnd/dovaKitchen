@@ -50,6 +50,12 @@ class VoucherController extends Controller
             abort(422, 'Kategori RFM tidak valid.');
         }
 
+        $now = now('Asia/Jakarta');
+        VoucherTemplate::where('valid_until', '<', $now)->delete();
+        Voucher::where('valid_until', '<', $now)
+            ->where('is_used', false)
+            ->delete();
+
         return Inertia::render('Admin/Vouchers/Index', [
             'segments' => self::RFM_SEGMENTS,
             'selectedSegment' => $selectedSegment ?? '',

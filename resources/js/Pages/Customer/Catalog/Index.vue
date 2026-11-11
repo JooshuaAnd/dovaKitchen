@@ -156,6 +156,11 @@ const claimBirthdayReward = () => {
         </header>
 
         <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-8">
+
+            <div>
+                <h2 class="text-2xl font-black text-gray-900">Halo, {{ birthdayReward?.user_name || 'Pelanggan' }}!</h2>
+                <p class="mt-1 text-gray-500">Silakan pilih menu untuk hari-hari Anda.</p>
+            </div>
             
             <!-- CRM Birthday Celebration & Reward Card -->
             <div v-if="birthdayReward?.is_birthday" 
