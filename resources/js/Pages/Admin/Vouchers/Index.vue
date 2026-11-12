@@ -46,11 +46,103 @@ const filteredTemplates = computed(() => rfmFilter.value
             <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
                 <form @submit.prevent="submit" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
                     <h2 class="font-bold text-gray-900">Buat Template Voucher</h2>
-                    <label class="block text-sm font-medium text-gray-700">Nama voucher<input v-model="form.title" class="mt-1 w-full rounded-lg border-gray-300" placeholder="Promo Pelanggan Loyal" required /></label>
-                    <label class="block text-sm font-medium text-gray-700">Kategori RFM<select v-model="form.rfm_segment" class="mt-1 w-full rounded-lg border-gray-300" required><option value="">Pilih kategori</option><option v-for="segment in segments" :key="segment" :value="segment">{{ segment }}</option></select></label>
-                    <div class="grid grid-cols-2 gap-3"><label class="text-sm font-medium text-gray-700">Jenis potongan<select v-model="form.discount_type" class="mt-1 w-full rounded-lg border-gray-300"><option value="percentage">Persentase</option><option value="fixed">Nominal</option></select></label><label class="text-sm font-medium text-gray-700">Potongan<input v-model="form.discount_value" type="number" min="1" class="mt-1 w-full rounded-lg border-gray-300" required /></label></div>
-                    <div class="grid grid-cols-2 gap-3"><label class="text-sm font-medium text-gray-700">Min. belanja<input v-model="form.min_purchase" type="number" min="0" class="mt-1 w-full rounded-lg border-gray-300" /></label><label class="text-sm font-medium text-gray-700">Berlaku sampai<input v-model="form.valid_until" type="date" class="mt-1 w-full rounded-lg border-gray-300" required /></label></div>
-                    <label class="block text-sm font-medium text-gray-700">Catatan<textarea v-model="form.notes" rows="2" class="mt-1 w-full rounded-lg border-gray-300" /></label>
+                    <div>
+                        <label for="voucher-title" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                            Nama Voucher <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            id="voucher-title"
+                            v-model="form.title"
+                            type="text"
+                            placeholder="Promo Pelanggan Loyal"
+                            required
+                            class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="voucher-segment" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                            Kategori RFM <span class="text-red-500">*</span>
+                        </label>
+                        <select
+                            id="voucher-segment"
+                            v-model="form.rfm_segment"
+                            required
+                            class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                        >
+                            <option value="">Pilih kategori</option>
+                            <option v-for="segment in segments" :key="segment" :value="segment">{{ segment }}</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label for="discount-type" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Jenis Potongan <span class="text-red-500">*</span>
+                            </label>
+                            <select
+                                id="discount-type"
+                                v-model="form.discount_type"
+                                required
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                            >
+                                <option value="percentage">Persentase</option>
+                                <option value="fixed">Nominal</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="discount-value" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Besaran Potongan <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                id="discount-value"
+                                v-model="form.discount_value"
+                                type="number"
+                                min="1"
+                                required
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label for="min-purchase" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Minimal Belanja
+                            </label>
+                            <input
+                                id="min-purchase"
+                                v-model="form.min_purchase"
+                                type="number"
+                                min="0"
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                            >
+                        </div>
+                        <div>
+                            <label for="valid-until" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Berlaku Sampai <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                id="valid-until"
+                                v-model="form.valid_until"
+                                type="date"
+                                required
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                            >
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="voucher-notes" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                            Catatan
+                        </label>
+                        <textarea
+                            id="voucher-notes"
+                            v-model="form.notes"
+                            rows="2"
+                            class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
+                        ></textarea>
+                    </div>
                     <p v-if="form.errors.rfm_segment" class="text-sm text-red-600">{{ form.errors.rfm_segment }}</p>
                     <button :disabled="form.processing" class="w-full rounded-xl bg-gray-900 px-4 py-3 font-bold text-white disabled:opacity-50">{{ form.processing ? 'Menyimpan...' : 'Simpan Template' }}</button>
                 </form>

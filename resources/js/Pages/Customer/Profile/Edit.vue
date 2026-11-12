@@ -45,20 +45,43 @@ const updateProfile = () => {
                     
                     <form @submit.prevent="updateProfile" class="space-y-6 max-w-xl">
                         <div>
-                            <label class="block text-sm font-bold text-gray-700">Nama Lengkap</label>
-                            <input v-model="profileForm.name" type="text" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
+                            <label for="profile-name" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Nama Lengkap <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                id="profile-name"
+                                v-model="profileForm.name"
+                                type="text"
+                                required
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none"
+                            >
                             <div v-if="profileForm.errors.name" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.name }}</div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700">No. Telepon / WhatsApp</label>
-                            <input :value="props.user.phone || '-'" type="tel" disabled class="mt-1 block w-full rounded-xl border-gray-200 bg-gray-50 text-gray-600 shadow-sm sm:text-sm">
+                            <label for="profile-phone" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                No. Telepon / WhatsApp
+                            </label>
+                            <input
+                                id="profile-phone"
+                                :value="props.user.phone || '-'"
+                                type="tel"
+                                disabled
+                                class="block w-full border border-gray-200 bg-gray-50 text-gray-600 rounded-xl shadow-xs px-4 py-3 text-sm font-medium outline-none"
+                            >
                             <p class="text-xs text-gray-500 mt-1">Nomor WhatsApp digunakan sebagai identitas akses customer.</p>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700">Tanggal Lahir </label>
-                            <input v-model="profileForm.date_of_birth" type="date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
+                            <label for="profile-date-of-birth" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Tanggal Lahir
+                            </label>
+                            <input
+                                id="profile-date-of-birth"
+                                v-model="profileForm.date_of_birth"
+                                type="date"
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none"
+                            >
                             <p class="text-xs text-gray-500 mt-1">Digunakan untuk klaim kado voucher ulang tahun 20%.</p>
                             <div v-if="profileForm.errors.date_of_birth" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.date_of_birth }}</div>
                         </div>
