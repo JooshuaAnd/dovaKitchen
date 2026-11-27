@@ -137,7 +137,7 @@ class RfmServiceTest extends TestCase
         $this->assertNull($u['rfm']['score_m']);
         $this->assertNull($u['rfm']['rfm_code']);
         $this->assertNull($u['rfm']['rfm_total_score']);
-        $this->assertEquals('Belum Bertransaksi', $u['rfm']['segment']);
+        $this->assertEquals('Belum Pernah Belanja', $u['rfm']['segment']);
     }
 
     /**
@@ -167,9 +167,9 @@ class RfmServiceTest extends TestCase
     }
 
     /**
-     * Test Target Scores: 555 (Champions).
+     * Test Target Scores: 555 (Pelanggan Loyal).
      */
-    public function test_score_555_champions(): void
+    public function test_score_555_loyal(): void
     {
         $analysisDate = Carbon::parse('2026-10-23 10:00:00');
 
@@ -198,13 +198,13 @@ class RfmServiceTest extends TestCase
         $this->assertEquals(5, $u['rfm']['score_m']);
         $this->assertEquals('555', $u['rfm']['rfm_code']);
         $this->assertEquals(15, $u['rfm']['rfm_total_score']);
-        $this->assertEquals('Champions', $u['rfm']['segment']);
+        $this->assertEquals('Pelanggan Loyal', $u['rfm']['segment']);
     }
 
     /**
-     * Test Target Scores: 532 (Loyal Repeaters: R High, F High, M Low).
+     * Test Target Scores: 532 (Pelanggan Loyal: R High, F High, M Low).
      */
-    public function test_score_532_loyal_repeaters(): void
+    public function test_score_532_loyal(): void
     {
         $analysisDate = Carbon::parse('2026-10-23 10:00:00');
 
@@ -226,13 +226,13 @@ class RfmServiceTest extends TestCase
         $this->assertEquals(2, $u['rfm']['score_m']);
         $this->assertEquals('532', $u['rfm']['rfm_code']);
         $this->assertEquals(10, $u['rfm']['rfm_total_score']);
-        $this->assertEquals('Loyal Repeaters', $u['rfm']['segment']);
+        $this->assertEquals('Pelanggan Loyal', $u['rfm']['segment']);
     }
 
     /**
-     * Test Target Scores: 245 (At Risk VIP).
+     * Test Target Scores: 245 (Tidak Aktif).
      */
-    public function test_score_245_at_risk_vip(): void
+    public function test_score_245_inactive(): void
     {
         $analysisDate = Carbon::parse('2026-10-23 10:00:00');
 
@@ -256,13 +256,13 @@ class RfmServiceTest extends TestCase
         $this->assertEquals(5, $u['rfm']['score_m']);
         $this->assertEquals('245', $u['rfm']['rfm_code']);
         $this->assertEquals(11, $u['rfm']['rfm_total_score']);
-        $this->assertEquals('At Risk VIP', $u['rfm']['segment']);
+        $this->assertEquals('Tidak Aktif', $u['rfm']['segment']);
     }
 
     /**
-     * Test Target Scores: 111 (Hibernating / Pasif).
+     * Test Target Scores: 111 (Tidak Aktif).
      */
-    public function test_score_111_hibernating(): void
+    public function test_score_111_inactive(): void
     {
         $analysisDate = Carbon::parse('2026-10-23 10:00:00');
 
@@ -282,7 +282,59 @@ class RfmServiceTest extends TestCase
         $this->assertEquals(1, $u['rfm']['score_m']);
         $this->assertEquals('111', $u['rfm']['rfm_code']);
         $this->assertEquals(3, $u['rfm']['rfm_total_score']);
-        $this->assertEquals('Hibernating / Pasif', $u['rfm']['segment']);
+        $this->assertEquals('Tidak Aktif', $u['rfm']['segment']);
+    }
+
+    public function test_six_segments_follow_priority_and_boundaries(): void
+    {
+        $analysisDate = Carbon::parse('2026-10-23 10:00:00');
+        $users = [
+            [
+                'id' => 1,
+                'created_at' => '2026-10-20 10:00:00', // account age 3 days (<= 14 days), 1 order -> Pelanggan Baru
+                'orders' => [['payment_status' => 'paid', 'created_at' => '2026-10-22 10:00:00', 'total_amount' => 50000]],
+            ],
+            [
+                'id' => 2,
+                'created_at' => '2026-10-01 10:00:00', // account age 22 days (> 14 days), 0 orders -> Belum Pernah Belanja
+                'orders' => [],
+            ],
+            [
+                'id' => 3,
+                'created_at' => '2026-08-01 10:00:00', // order on 2026-09-10 (43 days ago, > 30 days) -> Tidak Aktif
+                'orders' => [['payment_status' => 'paid', 'created_at' => '2026-09-10 10:00:00', 'total_amount' => 300000]],
+            ],
+            [
+                'id' => 4,
+                'created_at' => '2026-09-01 10:00:00', // 3 orders within 30 days -> Pelanggan Loyal
+                'orders' => [
+                    ['payment_status' => 'paid', 'created_at' => '2026-10-22 10:00:00', 'total_amount' => 50000],
+                    ['payment_status' => 'paid', 'created_at' => '2026-10-15 10:00:00', 'total_amount' => 50000],
+                    ['payment_status' => 'paid', 'created_at' => '2026-10-10 10:00:00', 'total_amount' => 50000],
+                ],
+            ],
+            [
+                'id' => 5,
+                'created_at' => '2026-09-01 10:00:00', // 1 order with 300k (>= 150k), within 30 days -> Big Spender
+                'orders' => [['payment_status' => 'paid', 'created_at' => '2026-10-22 10:00:00', 'total_amount' => 300000]],
+            ],
+            [
+                'id' => 6,
+                'created_at' => '2026-09-01 10:00:00', // 1 order with 50k (< 150k), within 30 days -> Pembeli Reguler
+                'orders' => [['payment_status' => 'paid', 'created_at' => '2026-10-22 10:00:00', 'total_amount' => 50000]],
+            ],
+        ];
+
+        $result = $this->service->analyzeUsers($users, $analysisDate, ['force_method' => 'fixed_threshold']);
+
+        $this->assertSame([
+            'Pelanggan Baru',
+            'Belum Pernah Belanja',
+            'Tidak Aktif',
+            'Pelanggan Loyal',
+            'Big Spender',
+            'Pembeli Reguler',
+        ], $result['users']->pluck('rfm.segment')->all());
     }
 
     /**
@@ -375,19 +427,15 @@ class RfmServiceTest extends TestCase
     }
 
     /**
-     * Test ALL 125 combinations (R: 1-5, F: 1-5, M: 1-5) produce valid deterministic segments in 8 quadrants.
+     * Test ALL 125 combinations (R: 1-5, F: 1-5, M: 1-5) produce valid deterministic segments.
      */
     public function test_all_125_score_combinations_covered(): void
     {
         $validSegments = [
-            'Champions',
-            'Loyal Repeaters',
-            'Big Spenders (Baru)',
-            'New / Recent Customers',
-            'At Risk VIP',
-            'At Risk Routine',
-            'Previously Big Spenders',
-            'Hibernating / Pasif',
+            'Pelanggan Loyal',
+            'Big Spender',
+            'Pembeli Reguler',
+            'Tidak Aktif',
         ];
 
         $counts = [];
@@ -410,24 +458,11 @@ class RfmServiceTest extends TestCase
         // Sum of all combinations must equal exactly 125
         $this->assertEquals(125, array_sum($counts));
 
-        // Test mid-score (3) accumulation examples:
-        // 353: R=3 (Low), F=5 (High), M=3 (High) -> At Risk VIP
-        $this->assertEquals('At Risk VIP', $this->service->determineSegment(3, 5, 3)['segment']);
-
-        // 335: R=3 (Low), F=3 (High), M=5 (High) -> At Risk VIP
-        $this->assertEquals('At Risk VIP', $this->service->determineSegment(3, 3, 5)['segment']);
-
-        // 333: R=3 (Low), F=3 (High), M=3 (High) -> At Risk VIP
-        $this->assertEquals('At Risk VIP', $this->service->determineSegment(3, 3, 3)['segment']);
-
-        // 323: R=3 (Low), F=2 (Low), M=3 (High) -> Previously Big Spenders
-        $this->assertEquals('Previously Big Spenders', $this->service->determineSegment(3, 2, 3)['segment']);
-
-        // 233: R=2 (Low), F=3 (High), M=3 (High) -> At Risk VIP
-        $this->assertEquals('At Risk VIP', $this->service->determineSegment(2, 3, 3)['segment']);
-
-        // 433: R=4 (High), F=3 (High), M=3 (High) -> Champions
-        $this->assertEquals('Champions', $this->service->determineSegment(4, 3, 3)['segment']);
+        // Score R <= 2 is the fallback for inactive customers (> 30 days) without raw recency context.
+        $this->assertEquals('Tidak Aktif', $this->service->determineSegment(2, 5, 3)['segment']);
+        $this->assertEquals('Tidak Aktif', $this->service->determineSegment(1, 3, 3)['segment']);
+        $this->assertEquals('Pelanggan Loyal', $this->service->determineSegment(3, 5, 3)['segment']);
+        $this->assertEquals('Pelanggan Loyal', $this->service->determineSegment(4, 3, 3)['segment']);
     }
 
     /**
@@ -438,19 +473,19 @@ class RfmServiceTest extends TestCase
         $analysisDate = Carbon::parse('2026-10-23 10:00:00');
 
         $users = [
-            // User 1: Champion (R=5, F=10, M=1.5M)
+            // User 1: Pelanggan Loyal (R=5, F=10, M=1.5M)
             [
                 'id' => 1,
                 'name' => 'U1',
                 'orders' => array_fill(0, 10, ['payment_status' => 'paid', 'created_at' => '2026-10-21 10:00:00', 'total_amount' => 150000]),
             ],
-            // User 2: Belum Bertransaksi
+            // User 2: Belum Pernah Belanja
             [
                 'id' => 2,
                 'name' => 'U2',
                 'orders' => [],
             ],
-            // User 3: Hibernating (R=1, F=1, M=50k)
+            // User 3: Tidak Aktif (R=1, F=1, M=50k)
             [
                 'id' => 3,
                 'name' => 'U3',
@@ -466,9 +501,9 @@ class RfmServiceTest extends TestCase
         $this->assertEquals(3, $summary['total_customers']);
         $this->assertEquals(1550000.0, $summary['total_revenue']);
         $this->assertEquals(11, $summary['total_transactions']); // 10 from U1 + 1 from U3
-        $this->assertEquals(1, $summary['active_customers']); // U1 (2 days ago <= 14)
-        $this->assertEquals(1, $summary['champions_count']);
-        $this->assertEquals(1, $summary['hibernating_count']);
+        $this->assertEquals(1, $summary['active_customers']); // U1 (2 days ago < 7)
+        $this->assertEquals(1, $summary['loyal_customers_count']);
+        $this->assertEquals(1, $summary['inactive_customers_count']);
         $this->assertEquals(1, $summary['unpurchased_customers_count']);
     }
 
@@ -495,7 +530,7 @@ class RfmServiceTest extends TestCase
         $this->assertEquals(2, $res['score_f']); // 2 orders
         $this->assertEquals(5, $res['score_m']); // 1,000,000 spent >= 750,000
         $this->assertEquals('525', $res['rfm_code']);
-        $this->assertNotEmpty($res['segment']);
+        $this->assertEquals('Big Spender', $res['segment']);
     }
 }
 

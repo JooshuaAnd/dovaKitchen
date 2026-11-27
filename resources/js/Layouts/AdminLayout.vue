@@ -1,10 +1,11 @@
 <script setup>
 import { ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Utensils, ReceiptText, ChefHat, LogOut, Menu as MenuIcon, X, Calendar, Users, Ticket } from 'lucide-vue-next';
+import { LayoutDashboard, Utensils, ReceiptText, ChefHat, LogOut, Menu as MenuIcon, X, Calendar, Users, Ticket } from 'lucide-vue-next';
 
 const isMobileMenuOpen = ref(false);
 const navItems = [
+    { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
     { name: 'Manajemen Menu', href: '/admin/menus', icon: Utensils },
     { name: 'Manajemen Mingguan', href: '/admin/weekly-management', icon: Calendar },
     { name: 'Laporan Pemesanan', href: '/admin/kitchen-report', icon: ChefHat },
@@ -14,6 +15,10 @@ const navItems = [
 ];
 
 const itemHref = (item) => item.href;
+const isActiveItem = (item, pageUrl) => {
+    const cleanUrl = pageUrl.split('?')[0];
+    return item.exact ? cleanUrl === item.href : cleanUrl.startsWith(item.href);
+};
 </script>
 
 <template>
@@ -21,7 +26,7 @@ const itemHref = (item) => item.href;
         <!-- Sidebar for Desktop -->
         <aside class="hidden lg:flex flex-col w-64 bg-gray-900 border-r border-gray-800 fixed inset-y-0 z-40">
             <div class="flex items-center justify-center h-20 border-b border-gray-800 px-6">
-                <Link :href="route('admin.menus.index')" class="flex items-center space-x-2 text-white">
+                <Link :href="route('admin.dashboard')" class="flex items-center space-x-2 text-white">
                     <span class="text-2xl font-black tracking-tight">Dova Kitchen</span>
                 </Link>
             </div>
@@ -32,7 +37,7 @@ const itemHref = (item) => item.href;
                     :key="item.name"
                     :href="itemHref(item)"
                     :class="[
-                        $page.url.startsWith(itemHref(item))
+                        isActiveItem(item, $page.url)
                             ? 'bg-blue-600/10 text-blue-400'
                             : 'text-gray-400 hover:bg-gray-800 hover:text-white',
                         'group flex items-center px-3 py-3 text-sm font-medium rounded-xl transition-colors'
@@ -41,7 +46,7 @@ const itemHref = (item) => item.href;
                     <component 
                         :is="item.icon" 
                         :class="[
-                            $page.url.startsWith(itemHref(item)) ? 'text-blue-500' : 'text-gray-500 group-hover:text-gray-300',
+                            isActiveItem(item, $page.url) ? 'text-blue-500' : 'text-gray-500 group-hover:text-gray-300',
                             'flex-shrink-0 -ml-1 mr-3 h-5 w-5 transition-colors'
                         ]" 
                         aria-hidden="true" 
@@ -63,7 +68,7 @@ const itemHref = (item) => item.href;
 
         <!-- Mobile Header -->
         <div class="lg:hidden fixed top-0 left-0 right-0 h-16 bg-gray-900 border-b border-gray-800 z-50 flex items-center justify-between px-4">
-            <Link :href="route('admin.menus.index')" class="flex items-center space-x-2 text-white">
+            <Link :href="route('admin.dashboard')" class="flex items-center space-x-2 text-white">
                 <span class="text-xl font-black tracking-tight">Dova Kitchen</span>
             </Link>
             <button @click="isMobileMenuOpen = !isMobileMenuOpen" class="text-gray-400 hover:text-white p-2">
@@ -90,7 +95,7 @@ const itemHref = (item) => item.href;
                     :href="itemHref(item)"
                     @click="isMobileMenuOpen = false"
                     :class="[
-                        $page.url.startsWith(itemHref(item))
+                        isActiveItem(item, $page.url)
                             ? 'bg-blue-600/10 text-blue-400'
                             : 'text-gray-400 hover:bg-gray-800 hover:text-white',
                         'group flex items-center px-3 py-3 text-base font-medium rounded-xl transition-colors'

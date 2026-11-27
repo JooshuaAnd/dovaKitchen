@@ -9,6 +9,7 @@ use App\Http\Controllers\Customer\PaymentProofController;
 use App\Http\Controllers\Customer\OrderHistoryController;
 use App\Http\Controllers\Customer\ProfileController;
 use App\Http\Controllers\Customer\CustomerAccessController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\WeeklyManagementController;
 use App\Http\Controllers\Admin\OrderVerificationController;
@@ -72,8 +73,8 @@ Route::middleware(['auth'])->group(function () {
 
   // Admin Routes
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'is_admin'])->group(function () {
-    // Redirect /admin to /admin/menus
-    Route::redirect('/', '/admin/menus')->name('dashboard');
+    // Dashboard Admin
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Menus CRUD
     Route::get('/menus', [MenuController::class, 'index'])->name('menus.index');
@@ -88,6 +89,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'is_admin'])->group(
     Route::post('/weekly-management', [WeeklyManagementController::class, 'update'])->name('weekly-management.update');
 
     // Users Management
+    Route::get('/users/export', [\App\Http\Controllers\Admin\UserController::class, 'export'])->name('users.export');
     Route::get('/users', [\App\Http\Controllers\Admin\UserController::class, 'index'])->name('users.index');
     Route::delete('/users/{user}', [\App\Http\Controllers\Admin\UserController::class, 'destroy'])->name('users.destroy');
     Route::post('/users/{user}/vouchers', [\App\Http\Controllers\Admin\VoucherController::class, 'store'])->name('users.vouchers.store');

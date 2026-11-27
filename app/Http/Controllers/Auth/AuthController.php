@@ -16,21 +16,35 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required',
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
         // Mencoba mencocokkan kredensial dengan data di database (proses otentikasi)
-        if (Auth::attempt($credentials) && auth()->user()->is_admin) {
-            // Jika berhasil, buat ulang session untuk mencegah serangan Session Fixation
-            $request->session()->regenerate();
+        if (Auth::attempt($credentials)) {
+            if (auth()->user()->is_admin) {
+                // Jika berhasil, buat ulang session untuk mencegah serangan Session Fixation
+                $request->session()->regenerate();
 
-            return redirect()->route('admin.menus.index');
+                return redirect()->route('admin.dashboard');
+            }
+
+            Auth::logout();
+
+            session()->flash('error', 'Akun ini tidak memiliki akses administrator.');
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun ini tidak memiliki akses administrator.',
+            ]);
         }
 
-        Auth::logout();
+        session()->flash('error', 'Email atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.');
 
         // Jika kredensial salah (email tidak ditemukan atau password tidak cocok), lemparkan error validasi
         throw ValidationException::withMessages([
-            'email' => 'The provided credentials do not match our records.',
+            'email' => 'Email atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.',
         ]);
     }
 

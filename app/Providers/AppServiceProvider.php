@@ -20,6 +20,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         \Inertia\Inertia::share([
+            'errors' => function () {
+                $sessionErrors = session()->get('errors');
+                if (!$sessionErrors) {
+                    return (object)[];
+                }
+                $bag = $sessionErrors->getBag('default');
+                return $bag ? (object) $bag->getMessages() : (object)[];
+            },
             'flash' => function () {
                 return [
                     'success' => session('success'),

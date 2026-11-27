@@ -20,9 +20,14 @@ class PaymentProofController extends Controller
         }
 
         // Memvalidasi file gambar yang diunggah
-        // Syaratnya: wajib diisi ('required'), harus berupa file gambar ('image'), dan ukuran maksimal 2MB (2048 KB)
+        // Syarat: wajib diisi, format gambar (JPG, PNG, WEBP, HEIC), ukuran maksimal 10MB (10240 KB)
         $validated = $request->validate([
-            'payment_proof' => ['required', 'image', 'max:2048'],
+            'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,heic', 'max:10240'],
+        ], [
+            'payment_proof.required' => 'Silakan pilih gambar bukti pembayaran terlebih dahulu.',
+            'payment_proof.file' => 'File bukti pembayaran tidak valid.',
+            'payment_proof.mimes' => 'Format file harus berupa gambar (JPG, JPEG, PNG, WEBP, HEIC).',
+            'payment_proof.max' => 'Ukuran file bukti pembayaran tidak boleh lebih dari 10MB.',
         ]);
 
         // Memastikan bahwa ada file yang terlampir pada request dengan nama 'payment_proof'

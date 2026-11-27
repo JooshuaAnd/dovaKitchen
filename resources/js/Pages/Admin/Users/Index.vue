@@ -10,10 +10,7 @@ import {
     ChevronLeft, 
     ChevronRight,
     MessageCircle,
-    DollarSign,
-    ShoppingCart,
-    Clock,
-    Activity
+    Download
 } from 'lucide-vue-next';
 import dayjs from 'dayjs';
 import UserDetailModal from './Partials/UserDetailModal.vue';
@@ -110,11 +107,7 @@ const filteredUsers = computed(() => {
 
     // Segment filter
     if (selectedSegmentFilter.value !== 'all') {
-        if (selectedSegmentFilter.value === 'at_risk_any') {
-            result = result.filter(u => u.rfm?.segment?.startsWith('At Risk'));
-        } else {
-            result = result.filter(u => u.rfm?.segment === selectedSegmentFilter.value);
-        }
+        result = result.filter(u => u.rfm?.segment === selectedSegmentFilter.value);
     }
 
     // Sorting
@@ -163,10 +156,10 @@ const endItem = computed(() => {
 
 // 2-Tone Professional Badge Styling
 const getSegmentBadgeStyle = (segment) => {
-    if (segment === 'At Risk VIP' || segment === 'At Risk Routine' || segment === 'Previously Big Spenders') {
+    if (segment === 'Tidak Aktif') {
         return 'bg-red-50 text-red-700 border border-red-300';
     }
-    if (segment === 'Champions' || segment === 'Loyal Repeaters' || segment === 'Big Spenders (Baru)') {
+    if (segment === 'Pelanggan Loyal' || segment === 'Big Spender') {
         return 'bg-black text-white border border-black';
     }
     return 'bg-gray-100 text-gray-800 border border-gray-300';
@@ -174,15 +167,12 @@ const getSegmentBadgeStyle = (segment) => {
 
 const getSegmentSubtitle = (segment) => {
     const map = {
-        'Champions': 'RFM Tinggi (Aktif & Belanja Tinggi)',
-        'Loyal Repeaters': 'RF Tinggi, M Rendah (Sering Order)',
-        'Big Spenders (Baru)': 'RM Tinggi, F Rendah (Order Besar)',
-        'New / Recent Customers': 'R Tinggi, FM Rendah (Pelanggan Baru)',
-        'At Risk VIP': 'FM Tinggi, R Rendah (VIP Pasif)',
-        'At Risk Routine': 'F Tinggi, RM Rendah (Rutin Pasif)',
-        'Previously Big Spenders': 'M Tinggi, RF Rendah (Pernah Belanja Besar)',
-        'Hibernating / Pasif': 'RFM Rendah (Lama Tidak Belanja)',
-        'Belum Bertransaksi': 'Belum Memiliki Transaksi Valid'
+        'Pelanggan Baru': 'Usia akun kurang dari 7 hari',
+        'Belum Pernah Belanja': 'Belum memiliki transaksi lunas',
+        'Pelanggan Loyal': 'Aktif dengan frequency tinggi',
+        'Big Spender': 'Aktif dengan monetary rata-rata tinggi',
+        'Pembeli Reguler': 'Aktif, belum loyal atau big spender',
+        'Tidak Aktif': 'Tidak membeli lagi selama ≥ 7 hari'
     };
     return map[segment] || 'Status Kustomer';
 };
@@ -208,6 +198,15 @@ const filterBySegment = (segmentKey) => {
                         Daftar kustomer, segmentasi matriks RFM, dan pengelolaan voucher diskon personal.
                     </p>
                 </div>
+                <div class="flex items-center gap-2">
+                    <a
+                        href="/admin/users/export"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                    >
+                        <Download class="w-4 h-4" />
+                        <span>Download Excel (CSV)</span>
+                    </a>
+                </div>
             </div>
 
             <!-- 1. CORE KPI SUMMARY CARDS (Flat 2-Tone: Hitam, Putih, Merah) -->
@@ -219,9 +218,6 @@ const filterBySegment = (segmentKey) => {
                         <div class="text-2xl font-black text-gray-900 mt-1">{{ summary.total_customers || 0 }}</div>
                         <div class="text-[11px] text-gray-500 mt-0.5">Akun terdaftar</div>
                     </div>
-                    <div class="w-9 h-9 border border-gray-300 rounded flex items-center justify-center text-gray-700 bg-gray-50">
-                        <Users class="w-4 h-4" />
-                    </div>
                 </div>
 
                 <!-- Total Pendapatan Valid -->
@@ -230,9 +226,6 @@ const filterBySegment = (segmentKey) => {
                         <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Total Pendapatan</div>
                         <div class="text-2xl font-black text-gray-900 mt-1">{{ formatPrice(summary.total_revenue) }}</div>
                         <div class="text-[11px] text-gray-500 mt-0.5">Transaksi lunas</div>
-                    </div>
-                    <div class="w-9 h-9 border border-gray-300 rounded flex items-center justify-center text-gray-700 bg-gray-50">
-                        <DollarSign class="w-4 h-4" />
                     </div>
                 </div>
 
@@ -243,9 +236,6 @@ const filterBySegment = (segmentKey) => {
                         <div class="text-2xl font-black text-gray-900 mt-1">{{ summary.total_transactions || 0 }} <span class="text-xs font-normal text-gray-500">Order</span></div>
                         <div class="text-[11px] text-gray-500 mt-0.5">Pesanan berhasil</div>
                     </div>
-                    <div class="w-9 h-9 border border-gray-300 rounded flex items-center justify-center text-gray-700 bg-gray-50">
-                        <ShoppingCart class="w-4 h-4" />
-                    </div>
                 </div>
 
                 <!-- Pelanggan Aktif -->
@@ -253,20 +243,17 @@ const filterBySegment = (segmentKey) => {
                     <div>
                         <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Pelanggan Aktif</div>
                         <div class="text-2xl font-black text-gray-900 mt-1">{{ summary.active_customers || 0 }}</div>
-                        <div class="text-[11px] text-gray-500 mt-0.5">Order &le; 14 hari terakhir</div>
-                    </div>
-                    <div class="w-9 h-9 border border-gray-300 rounded flex items-center justify-center text-gray-700 bg-gray-50">
-                        <Activity class="w-4 h-4" />
+                        <div class="text-[11px] text-gray-500 mt-0.5">Order ≤ 30 hari terakhir</div>
                     </div>
                 </div>
             </div>
 
-            <!-- 2. RFM 8 SEGMENTS GRID (Flat Professional Cards) -->
+            <!-- 2. RFM 6 SEGMENTS GRID (Flat Professional Cards) -->
             <div class="bg-white p-4 border border-gray-300 rounded-lg space-y-3">
                 <div class="flex items-center justify-between flex-wrap gap-2">
                     <div>
                         <h2 class="text-xs font-bold text-gray-900 uppercase tracking-wider">
-                            Distribusi 8 Segmen RFM Pelanggan
+                            Distribusi 6 Segmen RFM Pelanggan
                         </h2>
                         <p class="text-[11px] text-gray-500 mt-0.5">Klik kotak untuk menyaring daftar pelanggan di bawah.</p>
                     </div>
@@ -279,93 +266,71 @@ const filterBySegment = (segmentKey) => {
                     </button>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 pt-1">
-                    <!-- Champions -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
+                    <!-- Pelanggan Baru -->
                     <button 
-                        @click="filterBySegment('Champions')"
+                        @click="filterBySegment('Pelanggan Baru')"
                         class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'Champions' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
+                        :class="selectedSegmentFilter === 'Pelanggan Baru' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
                     >
-                        <div class="text-[10px] font-bold truncate">Champions</div>
-                        <div class="text-lg font-black mt-0.5">{{ summary.champions_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">RFM Tinggi</div>
+                        <div class="text-[10px] font-bold truncate">Pelanggan Baru</div>
+                        <div class="text-lg font-black mt-0.5">{{ summary.new_customers_count || 0 }}</div>
+                        <div class="text-[9px] opacity-75 truncate">Akun ≤ 14 hari</div>
                     </button>
 
-                    <!-- Loyal Repeaters -->
+                    <!-- Belum Pernah Belanja -->
                     <button 
-                        @click="filterBySegment('Loyal Repeaters')"
+                        @click="filterBySegment('Belum Pernah Belanja')"
                         class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'Loyal Repeaters' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
+                        :class="selectedSegmentFilter === 'Belum Pernah Belanja' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
                     >
-                        <div class="text-[10px] font-bold truncate">Loyal</div>
-                        <div class="text-lg font-black mt-0.5">{{ summary.loyal_repeaters_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">RF Tinggi</div>
+                        <div class="text-[10px] font-bold truncate">Belum Belanja</div>
+                        <div class="text-lg font-black mt-0.5">{{ summary.unpurchased_customers_count || 0 }}</div>
+                        <div class="text-[9px] opacity-75 truncate">Tanpa transaksi</div>
                     </button>
 
-                    <!-- Big Spenders (Baru) -->
+                    <!-- Pelanggan Loyal -->
                     <button 
-                        @click="filterBySegment('Big Spenders (Baru)')"
+                        @click="filterBySegment('Pelanggan Loyal')"
                         class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'Big Spenders (Baru)' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
+                        :class="selectedSegmentFilter === 'Pelanggan Loyal' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
+                    >
+                        <div class="text-[10px] font-bold truncate">Pelanggan Loyal</div>
+                        <div class="text-lg font-black mt-0.5">{{ summary.loyal_customers_count || 0 }}</div>
+                        <div class="text-[9px] opacity-75 truncate">Order ≥ 3x</div>
+                    </button>
+
+                    <!-- Big Spender -->
+                    <button 
+                        @click="filterBySegment('Big Spender')"
+                        class="p-2.5 border text-left rounded transition-colors"
+                        :class="selectedSegmentFilter === 'Big Spender' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
                     >
                         <div class="text-[10px] font-bold truncate">Big Spender</div>
                         <div class="text-lg font-black mt-0.5">{{ summary.big_spenders_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">RM Tinggi</div>
+                        <div class="text-[9px] opacity-75 truncate">Avg. ≥ Rp 150rb</div>
                     </button>
 
-                    <!-- New Customers -->
+                    <!-- Pembeli Reguler -->
                     <button 
-                        @click="filterBySegment('New / Recent Customers')"
+                        @click="filterBySegment('Pembeli Reguler')"
                         class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'New / Recent Customers' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
+                        :class="selectedSegmentFilter === 'Pembeli Reguler' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
                     >
-                        <div class="text-[10px] font-bold truncate">Baru</div>
-                        <div class="text-lg font-black mt-0.5">{{ summary.new_customers_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">R Tinggi</div>
+                        <div class="text-[10px] font-bold truncate">Pembeli Reguler</div>
+                        <div class="text-lg font-black mt-0.5">{{ summary.regular_customers_count || 0 }}</div>
+                        <div class="text-[9px] opacity-75 truncate">Aktif ≤ 30 hari</div>
                     </button>
 
-                    <!-- At Risk VIP -->
+                    <!-- Tidak Aktif -->
                     <button 
-                        @click="filterBySegment('At Risk VIP')"
+                        @click="filterBySegment('Tidak Aktif')"
                         class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'At Risk VIP' ? 'bg-red-600 text-white border-red-600' : 'bg-white border-red-300 hover:border-red-600 text-red-700'"
+                        :class="selectedSegmentFilter === 'Tidak Aktif' ? 'bg-red-600 text-white border-red-600' : 'bg-white border-red-300 hover:border-red-600 text-red-700'"
                     >
-                        <div class="text-[10px] font-bold truncate">At Risk VIP</div>
-                        <div class="text-lg font-black mt-0.5">{{ summary.at_risk_vip_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">FM Tinggi Pasif</div>
-                    </button>
-
-                    <!-- At Risk Routine -->
-                    <button 
-                        @click="filterBySegment('At Risk Routine')"
-                        class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'At Risk Routine' ? 'bg-red-600 text-white border-red-600' : 'bg-white border-red-300 hover:border-red-600 text-red-700'"
-                    >
-                        <div class="text-[10px] font-bold truncate">At Risk Rutin</div>
-                        <div class="text-lg font-black mt-0.5">{{ summary.at_risk_routine_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">F Tinggi Pasif</div>
-                    </button>
-
-                    <!-- Previously Big Spenders -->
-                    <button 
-                        @click="filterBySegment('Previously Big Spenders')"
-                        class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'Previously Big Spenders' ? 'bg-red-600 text-white border-red-600' : 'bg-white border-red-300 hover:border-red-600 text-red-700'"
-                    >
-                        <div class="text-[10px] font-bold truncate">Dulu Belanja</div>
-                        <div class="text-lg font-black mt-0.5">{{ summary.previously_big_spenders_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">M Tinggi Pasif</div>
-                    </button>
-
-                    <!-- Hibernating / Pasif -->
-                    <button 
-                        @click="filterBySegment('Hibernating / Pasif')"
-                        class="p-2.5 border text-left rounded transition-colors"
-                        :class="selectedSegmentFilter === 'Hibernating / Pasif' ? 'bg-black text-white border-black' : 'bg-white border-gray-300 hover:border-black text-gray-900'"
-                    >
-                        <div class="text-[10px] font-bold truncate">Hibernasi</div>
-                        <div class="text-lg font-black mt-0.5">{{ summary.hibernating_count || 0 }}</div>
-                        <div class="text-[9px] opacity-75 truncate">RFM Rendah</div>
+                        <div class="text-[10px] font-bold truncate">Tidak Aktif</div>
+                        <div class="text-lg font-black mt-0.5">{{ summary.inactive_customers_count || 0 }}</div>
+                        <div class="text-[9px] opacity-75 truncate">Recency &gt; 30 hari</div>
                     </button>
                 </div>
             </div>
@@ -391,15 +356,12 @@ const filterBySegment = (segmentKey) => {
                             class="w-full text-xs bg-white border border-gray-300 rounded py-1.5 px-2.5 outline-none focus:border-black cursor-pointer"
                         >
                             <option value="all">Semua Segmen RFM</option>
-                            <option value="Champions">Champions (RFM Tinggi)</option>
-                            <option value="Loyal Repeaters">Loyal Repeaters (RF Tinggi)</option>
-                            <option value="Big Spenders (Baru)">Big Spenders (Baru)</option>
-                            <option value="New / Recent Customers">New / Recent Customers</option>
-                            <option value="At Risk VIP">At Risk VIP</option>
-                            <option value="At Risk Routine">At Risk Routine</option>
-                            <option value="Previously Big Spenders">Previously Big Spenders</option>
-                            <option value="Hibernating / Pasif">Hibernating / Pasif</option>
-                            <option value="Belum Bertransaksi">Belum Bertransaksi</option>
+                            <option value="Pelanggan Baru">Pelanggan Baru (Akun &lt; 7 Hari)</option>
+                            <option value="Belum Pernah Belanja">Belum Pernah Belanja</option>
+                            <option value="Pelanggan Loyal">Pelanggan Loyal (Frequency Tinggi)</option>
+                            <option value="Big Spender">Big Spender (Monetary Tinggi)</option>
+                            <option value="Pembeli Reguler">Pembeli Reguler</option>
+                            <option value="Tidak Aktif">Tidak Aktif (Recency ≥ 7 Hari)</option>
                         </select>
                     </div>
 
@@ -506,7 +468,7 @@ const filterBySegment = (segmentKey) => {
                                             class="inline-block px-2 py-0.5 rounded font-bold text-[11px]"
                                             :class="getSegmentBadgeStyle(user.rfm?.segment)"
                                         >
-                                            {{ user.rfm?.segment || 'Belum Bertransaksi' }}
+                                            {{ user.rfm?.segment || 'Belum Pernah Belanja' }}
                                         </span>
                                         <span 
                                             v-if="user.rfm?.rfm_code"

@@ -14,7 +14,8 @@ import {
     Trash2, 
     MessageCircle,
     User,
-    CheckCircle2
+    CheckCircle2,
+    ChevronDown
 } from 'lucide-vue-next';
 import dayjs from 'dayjs';
 
@@ -75,12 +76,40 @@ const confirmDelete = () => {
     emit('delete', props.user);
 };
 
+const expandedOrderIds = ref([]);
+
+const toggleOrder = (orderId) => {
+    expandedOrderIds.value = expandedOrderIds.value.includes(orderId)
+        ? expandedOrderIds.value.filter(id => id !== orderId)
+        : [...expandedOrderIds.value, orderId];
+};
+
+const isOrderExpanded = (orderId) => expandedOrderIds.value.includes(orderId);
+
+const locallyAssignedTemplateIds = ref([]);
+
+const getPaymentStatus = (status) => {
+    const statuses = {
+        pending_payment: { label: 'Menunggu Pembayaran', class: 'bg-yellow-50 text-yellow-800 border-yellow-200' },
+        awaiting_verification: { label: 'Menunggu Verifikasi', class: 'bg-blue-50 text-blue-800 border-blue-200' },
+        paid: { label: 'Dibayar & Diproses', class: 'bg-green-50 text-green-800 border-green-200' },
+        rejected: { label: 'Ditolak', class: 'bg-red-50 text-red-800 border-red-200' },
+    };
+
+    return statuses[status] || { label: status || '-', class: 'bg-gray-50 text-gray-700 border-gray-200' };
+};
+
+watch(() => props.user?.id, () => {
+    expandedOrderIds.value = [];
+    locallyAssignedTemplateIds.value = [];
+});
+
 // 2-Tone Professional Badge (Black, Red, Neutral Gray)
 const getSegmentBadgeClass = (segment) => {
-    if (segment === 'At Risk VIP' || segment === 'At Risk Routine' || segment === 'Previously Big Spenders') {
+    if (segment === 'Tidak Aktif') {
         return 'bg-red-50 text-red-700 border border-red-300';
     }
-    if (segment === 'Champions' || segment === 'Loyal Repeaters' || segment === 'Big Spenders (Baru)') {
+    if (segment === 'Pelanggan Loyal' || segment === 'Big Spender') {
         return 'bg-black text-white border border-black';
     }
     return 'bg-gray-100 text-gray-800 border border-gray-300';
@@ -95,10 +124,27 @@ const matchingTemplates = computed(() => props.voucherTemplates.filter(template 
     template.rfm_segment === props.user?.rfm?.segment && new Date(template.valid_until) >= new Date()
 ));
 
+// shortcut: vouchers tidak menyimpan template_id, tambahkan relasi template jika template dapat diedit atau memiliki duplikasi atribut.
+const hasAssignedTemplate = (template) => props.user?.vouchers?.some(voucher =>
+    voucher.title === template.title &&
+    voucher.rfm_segment === template.rfm_segment &&
+    voucher.discount_type === template.discount_type &&
+    Number(voucher.discount_value) === Number(template.discount_value) &&
+    Number(voucher.min_purchase) === Number(template.min_purchase) &&
+    dayjs(voucher.valid_until).isSame(dayjs(template.valid_until), 'day')
+) || locallyAssignedTemplateIds.value.includes(template.id);
+
 const assignTemplate = (template) => {
+    if (hasAssignedTemplate(template)) return;
+
     assigningTemplateId.value = template.id;
     router.post(route('admin.users.vouchers.assign', [props.user.id, template.id]), {}, {
         preserveScroll: true,
+        onSuccess: () => {
+            if (!locallyAssignedTemplateIds.value.includes(template.id)) {
+                locallyAssignedTemplateIds.value = [...locallyAssignedTemplateIds.value, template.id];
+            }
+        },
         onFinish: () => assigningTemplateId.value = null,
     });
 };
@@ -215,7 +261,7 @@ const sendVoucherWhatsApp = (voucher) => {
                                     class="px-2 py-0.5 rounded text-[11px] font-bold"
                                     :class="getSegmentBadgeClass(user.rfm?.segment)"
                                 >
-                                    {{ user.rfm?.segment || 'Belum Bertransaksi' }}
+                                    {{ user.rfm?.segment || 'Belum Pernah Belanja' }}
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-3 mt-1 text-gray-600">
@@ -376,11 +422,22 @@ const sendVoucherWhatsApp = (voucher) => {
 
                     <div class="border border-gray-200 rounded-lg p-3 bg-gray-50">
                         <div class="font-bold text-gray-900 text-xs">Terbitkan Voucher dari Template</div>
-                        <p class="mt-0.5 text-[11px] text-gray-500">Hanya template untuk segmen {{ user.rfm?.segment || 'Belum Bertransaksi' }} yang ditampilkan.</p>
+                        <p class="mt-0.5 text-[11px] text-gray-500">Hanya template untuk segmen {{ user.rfm?.segment || 'Belum Pernah Belanja' }} yang ditampilkan.</p>
                         <div v-if="matchingTemplates.length" class="mt-2 space-y-2">
                             <div v-for="template in matchingTemplates" :key="template.id" class="flex items-center justify-between gap-2 rounded border border-gray-200 bg-white p-2">
                                 <div class="min-w-0"><div class="font-semibold text-gray-900">{{ template.title }}</div><div class="text-[10px] text-gray-500">{{ template.discount_type === 'percentage' ? Math.round(template.discount_value) + '%' : formatPrice(template.discount_value) }} · min. {{ formatPrice(template.min_purchase) }}</div></div>
-                                <button type="button" :disabled="assigningTemplateId === template.id" @click="assignTemplate(template)" class="shrink-0 rounded bg-black px-2.5 py-1.5 text-[11px] font-bold text-white disabled:opacity-50">{{ assigningTemplateId === template.id ? 'Memproses...' : 'Pilih Voucher' }}</button>
+                                <button
+                                    type="button"
+                                    :disabled="hasAssignedTemplate(template) || assigningTemplateId === template.id"
+                                    @click="assignTemplate(template)"
+                                    :class="hasAssignedTemplate(template) ? 'p-1 text-green-600 cursor-default' : 'rounded bg-black px-2.5 py-1.5 text-white hover:bg-gray-800 cursor-pointer'"
+                                    class="inline-flex shrink-0 items-center justify-center text-[11px] font-bold disabled:opacity-100"
+                                    :aria-label="hasAssignedTemplate(template) ? 'Voucher sudah diberikan' : 'Pilih voucher'"
+                                    :title="hasAssignedTemplate(template) ? 'Voucher sudah diberikan' : 'Pilih voucher'"
+                                >
+                                    <Check v-if="hasAssignedTemplate(template)" class="h-5 w-5" />
+                                    <template v-else>{{ assigningTemplateId === template.id ? 'Memproses...' : 'Pilih Voucher' }}</template>
+                                </button>
                             </div>
                         </div>
                         <p v-else class="mt-2 text-[11px] italic text-gray-400">Belum ada template voucher aktif untuk segmen ini.</p>
@@ -476,6 +533,105 @@ const sendVoucherWhatsApp = (voucher) => {
                     </div>
                     <div v-else class="text-gray-500 text-xs">
                         Bebas Alergi (Tidak memiliki pantangan bahan makanan tercatat).
+                    </div>
+                </div>
+
+                <!-- 6. Purchase History -->
+                <div class="p-3 border border-gray-200 rounded-lg bg-white">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <div>
+                            <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                                Riwayat Pembelian
+                            </div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">
+                                {{ user.orders?.length || 0 }} transaksi tercatat
+                            </div>
+                        </div>
+                        <ShoppingCart class="w-4 h-4 text-gray-400" />
+                    </div>
+
+                    <div v-if="user.orders && user.orders.length > 0" class="space-y-2 mt-2">
+                        <div
+                            v-for="order in user.orders"
+                            :key="order.id"
+                            class="border border-gray-200 rounded-lg overflow-hidden"
+                        >
+                            <button
+                                type="button"
+                                class="w-full p-3 flex items-center justify-between gap-3 text-left hover:bg-gray-50 transition-colors"
+                                :aria-expanded="isOrderExpanded(order.id)"
+                                @click="toggleOrder(order.id)"
+                            >
+                                <div class="min-w-0">
+                                    <div class="font-bold text-gray-900">
+                                        {{ formatDateTime(order.created_at) }}
+                                    </div>
+                                    <div class="text-[11px] text-gray-500 mt-0.5">
+                                        #{{ order.order_code }} · {{ formatPrice(order.total_amount) }}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span
+                                        class="px-1.5 py-0.5 rounded border text-[10px] font-bold"
+                                        :class="getPaymentStatus(order.payment_status).class"
+                                    >
+                                        {{ getPaymentStatus(order.payment_status).label }}
+                                    </span>
+                                    <ChevronDown
+                                        class="w-4 h-4 text-gray-500 transition-transform"
+                                        :class="{ 'rotate-180': isOrderExpanded(order.id) }"
+                                    />
+                                </div>
+                            </button>
+
+                            <div v-if="isOrderExpanded(order.id)" class="border-t border-gray-200 bg-gray-50 p-3 space-y-2">
+                                <div v-if="order.order_items && order.order_items.length > 0" class="divide-y divide-gray-200 border border-gray-200 rounded bg-white">
+                                    <div
+                                        v-for="item in order.order_items"
+                                        :key="item.id"
+                                        class="p-2.5 flex items-center justify-between gap-3"
+                                    >
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-gray-900 truncate">
+                                                {{ item.menu?.name || 'Menu Katering' }}
+                                            </div>
+                                            <div class="text-[11px] text-gray-500 mt-0.5">
+                                                {{ item.service_date ? formatDate(item.service_date) : 'Tanggal layanan belum tercatat' }}
+                                            </div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <div class="text-[11px] text-gray-600">
+                                                {{ item.portion_quantity }}x {{ formatPrice(item.unit_price) }}
+                                            </div>
+                                            <div class="font-bold text-gray-900">
+                                                {{ formatPrice(item.subtotal) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div v-else class="text-[11px] italic text-gray-400">
+                                    Tidak ada rincian item transaksi.
+                                </div>
+
+                                <div class="pt-2 border-t border-gray-200 space-y-1 text-[11px]">
+                                    <div class="flex justify-between text-gray-600">
+                                        <span>Subtotal</span>
+                                        <span>{{ formatPrice(order.subtotal_amount) }}</span>
+                                    </div>
+                                    <div v-if="Number(order.discount_amount) > 0" class="flex justify-between text-red-600">
+                                        <span>{{ order.discount_type || 'Diskon' }}</span>
+                                        <span>-{{ formatPrice(order.discount_amount) }}</span>
+                                    </div>
+                                    <div class="flex justify-between font-black text-gray-900">
+                                        <span>Total Transaksi</span>
+                                        <span>{{ formatPrice(order.total_amount) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-else class="text-gray-500 text-xs mt-2">
+                        Belum ada riwayat pembelian.
                     </div>
                 </div>
 

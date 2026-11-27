@@ -16,27 +16,21 @@ use Inertia\Inertia;
 class VoucherController extends Controller
 {
     private const RFM_SEGMENTS = [
-        'Belum Bertransaksi',
-        'Champions',
-        'Loyal Repeaters',
-        'Big Spenders (Baru)',
-        'New / Recent Customers',
-        'At Risk VIP',
-        'At Risk Routine',
-        'Previously Big Spenders',
-        'Hibernating / Pasif',
+        'Pelanggan Baru',
+        'Belum Pernah Belanja',
+        'Pelanggan Loyal',
+        'Big Spender',
+        'Pembeli Reguler',
+        'Tidak Aktif',
     ];
 
     private const RFM_CODE_PREFIXES = [
-        'Belum Bertransaksi' => 'PERDANA',
-        'Champions' => 'CHAMP',
-        'Loyal Repeaters' => 'LOYAL',
-        'Big Spenders (Baru)' => 'SPEND',
-        'New / Recent Customers' => 'WELCOME',
-        'At Risk VIP' => 'VIPWIN',
-        'At Risk Routine' => 'MISSYOU',
-        'Previously Big Spenders' => 'COMEBACK',
-        'Hibernating / Pasif' => 'WINBACK',
+        'Pelanggan Baru' => 'WELCOME',
+        'Belum Pernah Belanja' => 'PERDANA',
+        'Pelanggan Loyal' => 'LOYAL',
+        'Big Spender' => 'SPEND',
+        'Pembeli Reguler' => 'REGULER',
+        'Tidak Aktif' => 'WINBACK',
     ];
 
     public function __construct(private RfmService $rfmService)
@@ -60,6 +54,7 @@ class VoucherController extends Controller
             'segments' => self::RFM_SEGMENTS,
             'selectedSegment' => $selectedSegment ?? '',
             'templates' => VoucherTemplate::query()
+                ->whereIn('rfm_segment', self::RFM_SEGMENTS)
                 ->when($selectedSegment, fn ($query) => $query->where('rfm_segment', $selectedSegment))
                 ->latest()
                 ->get(),
@@ -94,6 +89,19 @@ class VoucherController extends Controller
 
         $rfm = $this->rfmService->analyzeSingleUser($user->load('orders'), Carbon::now('Asia/Jakarta'));
         abort_unless($rfm['segment'] === $voucherTemplate->rfm_segment, 422, 'Voucher ini tidak sesuai dengan segmen RFM pelanggan.');
+
+        $alreadyAssigned = $user->vouchers()
+            ->where('title', $voucherTemplate->title)
+            ->where('rfm_segment', $voucherTemplate->rfm_segment)
+            ->where('discount_type', $voucherTemplate->discount_type)
+            ->where('discount_value', $voucherTemplate->discount_value)
+            ->where('min_purchase', $voucherTemplate->min_purchase)
+            ->whereDate('valid_until', $voucherTemplate->valid_until->toDateString())
+            ->exists();
+
+        if ($alreadyAssigned) {
+            return back()->with('error', "Voucher {$voucherTemplate->title} sudah diberikan kepada {$user->name}.");
+        }
 
         Voucher::create([
             'user_id' => $user->id,

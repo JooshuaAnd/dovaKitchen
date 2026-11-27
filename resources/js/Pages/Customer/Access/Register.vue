@@ -22,35 +22,41 @@ const submit = () => {
 <template>
     <Head title="Data Customer" />
 
-    <div class="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-        <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
+    <div class="min-h-screen bg-gray-50 flex flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div class="mx-auto w-full max-w-md text-center">
             <Link :href="route('home')" class="inline-flex text-red-600 p-2 rounded-2xl">
                 <ChefHat class="w-12 h-12" />
             </Link>
-            <h1 class="mt-5 text-3xl font-black text-gray-900">Kenalan Dulu</h1>
-            <p class="mt-2 text-sm text-gray-600">Isi nama dan tanggal lahir sebelum memilih menu.</p>
+            <h1 class="mx-auto mt-5 max-w-xs text-3xl leading-tight font-black text-gray-900 sm:max-w-md">Kenalan Dulu</h1>
+            <p class="mx-auto mt-3 max-w-sm break-words text-sm leading-6 text-gray-600">Isi nama dan tanggal lahir sebelum memilih menu.</p>
         </div>
 
-        <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-            <form class="bg-white py-8 px-4 shadow-xl shadow-gray-100 sm:rounded-2xl sm:px-10 border border-gray-100 space-y-5" @submit.prevent="submit">
+        <div class="mx-auto mt-6 w-full max-w-md sm:mt-8">
+            <form class="space-y-5 rounded-2xl border border-gray-100 bg-white px-4 py-7 shadow-xl shadow-gray-100 sm:px-10 sm:py-8" @submit.prevent="submit">
                 <div>
-                    <label class="block text-sm font-bold text-gray-700">Nomor WhatsApp</label>
-                    <input :value="props.phone" type="text" disabled class="mt-1 block w-full px-3.5 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-600 sm:text-sm">
+                    <label for="registered-phone" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
+                        Nomor WhatsApp
+                    </label>
+                    <input id="registered-phone" :value="props.phone" type="text" disabled class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-base font-medium text-gray-600 shadow-xs outline-none">
                 </div>
 
                 <div>
-                    <label for="name" class="block text-sm font-bold text-gray-700">Nama Lengkap</label>
-                    <input id="name" v-model="form.name" type="text" autocomplete="name" required placeholder="Contoh: Budi Santoso" class="mt-1 block w-full px-3.5 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 sm:text-sm">
+                    <label for="name" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
+                        Nama Lengkap <span class="text-red-500">*</span>
+                    </label>
+                    <input id="name" v-model="form.name" type="text" autocomplete="name" required placeholder="Contoh: Budi Santoso" class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500">
                     <p v-if="form.errors.name" class="mt-1 text-xs font-semibold text-red-600">{{ form.errors.name }}</p>
                 </div>
 
                 <div>
-                    <label for="date_of_birth" class="block text-sm font-bold text-gray-700">Tanggal Lahir</label>
-                    <input id="date_of_birth" v-model="form.date_of_birth" type="date" required class="mt-1 block w-full px-3.5 py-3 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 sm:text-sm">
+                    <label for="date_of_birth" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
+                        Tanggal Lahir <span class="text-red-500">*</span>
+                    </label>
+                    <input id="date_of_birth" v-model="form.date_of_birth" type="date" required class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500">
                     <p v-if="form.errors.date_of_birth" class="mt-1 text-xs font-semibold text-red-600">{{ form.errors.date_of_birth }}</p>
                 </div>
 
-                <button type="submit" :disabled="form.processing" class="w-full flex justify-center py-3 px-4 rounded-xl text-sm font-black text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors">
+                <button type="submit" :disabled="form.processing" class="flex w-full justify-center rounded-xl bg-red-600 px-4 py-3.5 text-sm font-black text-white transition-colors hover:bg-red-700 disabled:opacity-50">
                     {{ form.processing ? 'Menyimpan...' : 'Lanjut ke Preferensi Diet' }}
                 </button>
             </form>

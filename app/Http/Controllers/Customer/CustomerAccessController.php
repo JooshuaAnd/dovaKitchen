@@ -31,6 +31,10 @@ class CustomerAccessController extends Controller
 
         $user = User::where('phone', $phone)->where('is_admin', false)->first();
 
+        if (!$user && str_starts_with($phone, '62')) {
+            $user = User::where('phone', '0' . substr($phone, 2))->where('is_admin', false)->first();
+        }
+
         if ($user) {
             return $this->loginCustomer($request, $user, 'catalog');
         }

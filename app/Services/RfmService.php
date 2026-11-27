@@ -86,7 +86,7 @@ class RfmService
             $raw = $item['raw'];
 
             if (!$raw['has_valid_orders']) {
-                $segmentData = $this->determineSegment(null, null, null);
+                $segmentData = $this->determineSegment(null, null, null, $raw);
                 $rfmData = array_merge($raw, [
                     'score_r' => null,
                     'score_f' => null,
@@ -108,7 +108,7 @@ class RfmService
                 $rfmCode = sprintf('%d%d%d', $scoreR, $scoreF, $scoreM);
                 $rfmTotalScore = $scoreR + $scoreF + $scoreM;
 
-                $segmentData = $this->determineSegment($scoreR, $scoreF, $scoreM);
+                $segmentData = $this->determineSegment($scoreR, $scoreF, $scoreM, $raw);
 
                 $rfmData = array_merge($raw, [
                     'score_r' => $scoreR,
@@ -153,7 +153,7 @@ class RfmService
         $raw = $this->computeRawMetrics($user, $analysisDate);
 
         if (!$raw['has_valid_orders']) {
-            $segmentData = $this->determineSegment(null, null, null);
+            $segmentData = $this->determineSegment(null, null, null, $raw);
             return array_merge($raw, [
                 'score_r' => null,
                 'score_f' => null,
@@ -173,7 +173,7 @@ class RfmService
         $fScore = $this->scoreFrequencyFixed($raw['frequency_paid_orders']);
         $mScore = $this->scoreMonetaryFixed($raw['monetary_total_spent']);
 
-        $segmentData = $this->determineSegment($rScore, $fScore, $mScore);
+        $segmentData = $this->determineSegment($rScore, $fScore, $mScore, $raw);
 
         return array_merge($raw, [
             'score_r' => $rScore,
@@ -204,6 +204,11 @@ class RfmService
 
         $allOrders = collect($orders);
 
+        $createdAt = is_array($user) ? ($user['created_at'] ?? null) : ($user->created_at ?? null);
+        $accountAgeDays = $createdAt
+            ? max(0, (int) Carbon::parse($createdAt)->diffInDays($analysisDate))
+            : null;
+
         // Valid orders strictly have payment_status === 'paid'
         $paidOrders = $allOrders->filter(function ($order) {
             $status = is_array($order) ? ($order['payment_status'] ?? null) : ($order->payment_status ?? null);
@@ -219,6 +224,7 @@ class RfmService
         if ($frequencyPaidCount === 0) {
             return [
                 'has_valid_orders' => false,
+                'account_age_days' => $accountAgeDays,
                 'recency_last_order_at' => null,
                 'recency_days' => null,
                 'recency_label' => 'Belum pernah beli',
@@ -261,6 +267,7 @@ class RfmService
 
         return [
             'has_valid_orders' => true,
+            'account_age_days' => $accountAgeDays,
             'recency_last_order_at' => $lastOrderDate ? $lastOrderDate->toDateTimeString() : null,
             'recency_days' => $recencyDays,
             'recency_label' => $recencyLabel,
@@ -442,200 +449,155 @@ class RfmService
     }
 
     /**
-     * Determine segment, description, and recommendation based on R, F, M scores.
-     * Evaluates 8 discrete RFM quadrants where score 3 is seamlessly accumulated.
+     * Determine the six business segments in priority order using RFM metrics.
      */
-    public function determineSegment(?int $r, ?int $f, ?int $m): array
+    public function determineSegment(?int $r, ?int $f, ?int $m, array $context = []): array
     {
-        if ($r === null || $f === null || $m === null) {
-            return [
-                'segment' => 'Belum Bertransaksi',
-                'pattern' => 'Tanpa Transaksi',
-                'segment_description' => 'Pelanggan terdaftar yang belum memiliki riwayat transaksi valid.',
-                'crm_recommendation' => 'Penawaran voucher selamat datang untuk transaksi pertama.',
-                'badge_color' => 'gray',
-                'voucher_preset' => [
-                    'code_prefix' => 'PERDANA',
-                    'title' => 'Voucher Diskon Pesanan Perdana',
-                    'discount_type' => 'percentage',
-                    'discount_value' => 15,
-                    'min_purchase' => 30000,
-                    'validity_days' => 7,
-                    'notes' => 'Diskon selamat datang untuk pesanan pertama.',
-                    'crm_action_label' => 'Diskon Pesanan Perdana 15% (Min. Rp 30.000)',
-                ],
-            ];
+        $accountAgeDays = $context['account_age_days'] ?? null;
+        $hasValidOrders = $context['has_valid_orders'] ?? ($r !== null && $f !== null && $m !== null);
+        $frequency = $context['frequency_paid_orders'] ?? $f;
+        $recencyDays = $context['recency_days'] ?? null;
+        $averageOrder = $context['monetary_avg_order'] ?? null;
+
+        // 1. Pelanggan Baru: Usia akun <= 14 hari DAN transaksi <= 1x
+        if ($accountAgeDays !== null && $accountAgeDays <= 14 && ($frequency === null || $frequency <= 1)) {
+            return $this->segmentDefinition('Pelanggan Baru');
         }
 
-        $isRHigh = $r >= 4; // R >= 4: Tinggi (transaksi <= 14 hari), R <= 3: Rendah/Mulai Pasif
-        $isFHigh = $f >= 3; // F >= 3: Tinggi (repeat order rutin), F <= 2: Rendah
-        $isMHigh = $m >= 3; // M >= 3: Tinggi (belanja signifikan), M <= 2: Rendah
-
-        // 1. R+ F+ M+ : Champions / Super Loyal
-        if ($isRHigh && $isFHigh && $isMHigh) {
-            return [
-                'segment' => 'Champions',
-                'pattern' => 'RFM Tinggi',
-                'segment_description' => 'Pelanggan aktif dengan transaksi sering dan kontribusi belanja tinggi.',
-                'crm_recommendation' => 'Apresiasi loyalitas, penawaran menu eksklusif, dan prioritas layanan.',
-                'badge_color' => 'black',
-                'voucher_preset' => [
-                    'code_prefix' => 'CHAMP',
-                    'title' => 'Reward Eksklusif Pelanggan Champion',
-                    'discount_type' => 'percentage',
-                    'discount_value' => 20,
-                    'min_purchase' => 75000,
-                    'validity_days' => 14,
-                    'notes' => 'Apresiasi loyalitas dan kontribusi belanja tinggi.',
-                    'crm_action_label' => 'Diskon Eksklusif 20% (Min. Rp 75.000)',
-                ],
-            ];
+        // 2. Belum Belanja: Tanpa transaksi valid (dan usia akun > 14 hari)
+        if (!$hasValidOrders || $frequency === null || $frequency === 0 || ($r === null && $f === null && $m === null)) {
+            return $this->segmentDefinition('Belum Pernah Belanja');
         }
 
-        // 2. R+ F+ M- : Loyal Repeaters
-        if ($isRHigh && $isFHigh && !$isMHigh) {
-            return [
-                'segment' => 'Loyal Repeaters',
-                'pattern' => 'RF Tinggi, M Rendah',
-                'segment_description' => 'Pelanggan aktif dan rutin memesan, namun nominal belanja per pesanan masih rendah.',
-                'crm_recommendation' => 'Tawarkan paket katering mingguan atau bundling menu untuk meningkatkan nilai belanja.',
-                'badge_color' => 'black',
-                'voucher_preset' => [
-                    'code_prefix' => 'LOYAL',
-                    'title' => 'Voucher Paket Langganan Mingguan',
-                    'discount_type' => 'percentage',
-                    'discount_value' => 15,
-                    'min_purchase' => 50000,
-                    'validity_days' => 14,
-                    'notes' => 'Peningkatan paket dan pemesanan rutin berulang.',
-                    'crm_action_label' => 'Diskon Langganan 15% (Min. Rp 50.000)',
-                ],
-            ];
+        // 3. Tidak Aktif: Tidak ada transaksi dalam > 30 hari (atau skor R <= 2)
+        $isInactive = $recencyDays !== null ? $recencyDays > 30 : ($r !== null && $r <= 2);
+        if ($isInactive) {
+            return $this->segmentDefinition('Tidak Aktif');
         }
 
-        // 3. R+ F- M+ : Big Spenders (Baru)
-        if ($isRHigh && !$isFHigh && $isMHigh) {
-            return [
-                'segment' => 'Big Spenders (Baru)',
-                'pattern' => 'RM Tinggi, F Rendah',
-                'segment_description' => 'Pelanggan baru bertransaksi dengan nominal belanja tinggi namun frekuensi pemesanan masih sedikit.',
-                'crm_recommendation' => 'Dorong pemesanan berulang dengan promo paket menu untuk pesanan kedua.',
-                'badge_color' => 'black',
-                'voucher_preset' => [
-                    'code_prefix' => 'SPEND',
-                    'title' => 'Voucher Pemesanan Berulang',
-                    'discount_type' => 'percentage',
-                    'discount_value' => 15,
-                    'min_purchase' => 75000,
-                    'validity_days' => 10,
-                    'notes' => 'Mendorong transaksi kedua dengan nominal belanja tinggi.',
-                    'crm_action_label' => 'Diskon Repeat Order 15% (Min. Rp 75.000)',
-                ],
-            ];
+        // 4. Pelanggan Loyal: Aktif (<= 30 hari) DAN total frekuensi order >= 3
+        $isLoyal = $frequency !== null ? $frequency >= 3 : ($f !== null && $f >= 3);
+        if ($isLoyal) {
+            return $this->segmentDefinition('Pelanggan Loyal');
         }
 
-        // 4. R+ F- M- : New / Recent Customers
-        if ($isRHigh && !$isFHigh && !$isMHigh) {
-            return [
-                'segment' => 'New / Recent Customers',
-                'pattern' => 'R Tinggi, FM Rendah',
-                'segment_description' => 'Pelanggan baru dengan frekuensi dan nominal transaksi tahap awal.',
-                'crm_recommendation' => 'Pengenalan variasi menu katering dan promosi pemesanan berikutnya.',
+        // 5. Big Spender: Aktif (<= 30 hari) DAN rata-rata belanja >= Rp 150.000 (atau skor M >= 3)
+        $isBigSpender = $averageOrder !== null ? $averageOrder >= 150000 : ($m !== null && $m >= 3);
+        if ($isBigSpender) {
+            return $this->segmentDefinition('Big Spender');
+        }
+
+        // 6. Pembeli Reguler: Aktif (<= 30 hari), belanja standar 1-2x
+        return $this->segmentDefinition('Pembeli Reguler');
+    }
+
+    private function segmentDefinition(string $segment): array
+    {
+        return match ($segment) {
+            'Pelanggan Baru' => [
+                'segment' => $segment,
+                'pattern' => 'Usia akun ≤ 14 hari, transaksi ≤ 1x',
+                'segment_description' => 'Akun baru yang masih berada dalam masa pengenalan katering (≤ 14 hari).',
+                'crm_recommendation' => 'Dorong transaksi berulang dengan perkenalan menu mingguan dan voucher sambutan.',
                 'badge_color' => 'gray',
                 'voucher_preset' => [
                     'code_prefix' => 'WELCOME',
-                    'title' => 'Diskon Sambutan Pembelian Berikutnya',
+                    'title' => 'Diskon Sambutan Pelanggan Baru',
                     'discount_type' => 'percentage',
                     'discount_value' => 10,
                     'min_purchase' => 40000,
                     'validity_days' => 7,
-                    'notes' => 'Pengenalan variasi menu katering Dova Kitchen.',
+                    'notes' => 'Penawaran awal untuk pelanggan dengan akun baru (≤ 14 hari).',
                     'crm_action_label' => 'Diskon Sambutan 10% (Min. Rp 40.000)',
                 ],
-            ];
-        }
-
-        // 5. R- F+ M+ : At Risk VIP
-        if (!$isRHigh && $isFHigh && $isMHigh) {
-            return [
-                'segment' => 'At Risk VIP',
-                'pattern' => 'FM Tinggi, R Rendah',
-                'segment_description' => 'Pelanggan bernilai tinggi dan sering belanja di masa lalu, namun sudah lama tidak bertransaksi.',
-                'crm_recommendation' => 'Pendekatan personal via WhatsApp dan insentif diskon reaktivasi.',
-                'badge_color' => 'red',
+            ],
+            'Belum Pernah Belanja' => [
+                'segment' => $segment,
+                'pattern' => 'Akun > 14 hari tanpa transaksi',
+                'segment_description' => 'Akun berusia lebih dari 14 hari yang belum pernah memiliki transaksi lunas.',
+                'crm_recommendation' => 'Tawarkan voucher transaksi pertama untuk mendorong konversi menjadi pembeli.',
+                'badge_color' => 'gray',
                 'voucher_preset' => [
-                    'code_prefix' => 'VIPWIN',
-                    'title' => 'Promo Reaktivasi Pelanggan VIP',
+                    'code_prefix' => 'PERDANA',
+                    'title' => 'Voucher Pesanan Perdana',
                     'discount_type' => 'percentage',
-                    'discount_value' => 25,
-                    'min_purchase' => 50000,
-                    'validity_days' => 10,
-                    'notes' => 'Reaktivasi pelanggan bernilai belanja tinggi yang sedang pasif.',
-                    'crm_action_label' => 'Diskon Reaktivasi VIP 25% (Min. Rp 50.000)',
+                    'discount_value' => 15,
+                    'min_purchase' => 30000,
+                    'validity_days' => 7,
+                    'notes' => 'Diskon transaksi pertama untuk akun yang belum pernah belanja.',
+                    'crm_action_label' => 'Diskon Pesanan Perdana 15% (Min. Rp 30.000)',
                 ],
-            ];
-        }
-
-        // 6. R- F+ M- : At Risk Routine
-        if (!$isRHigh && $isFHigh && !$isMHigh) {
-            return [
-                'segment' => 'At Risk Routine',
-                'pattern' => 'F Tinggi, RM Rendah',
-                'segment_description' => 'Pelanggan yang sebelumnya rutin memesan namun mulai pasif.',
-                'crm_recommendation' => 'Pengingat menu favorit dan penawaran khusus untuk mendorong pesanan kembali.',
+            ],
+            'Pelanggan Loyal' => [
+                'segment' => $segment,
+                'pattern' => 'Aktif (≤ 30 hari), transaksi ≥ 3x',
+                'segment_description' => 'Pelanggan aktif yang setia dengan frekuensi pembelian minimal 3 transaksi.',
+                'crm_recommendation' => 'Pertahankan loyalitas dengan apresiasi, paket langganan, dan menu eksklusif.',
+                'badge_color' => 'black',
+                'voucher_preset' => [
+                    'code_prefix' => 'LOYAL',
+                    'title' => 'Voucher Apresiasi Pelanggan Loyal',
+                    'discount_type' => 'percentage',
+                    'discount_value' => 15,
+                    'min_purchase' => 50000,
+                    'validity_days' => 14,
+                    'notes' => 'Apresiasi untuk pelanggan aktif dengan frekuensi pembelian minimal 3 transaksi.',
+                    'crm_action_label' => 'Diskon Loyal 15% (Min. Rp 50.000)',
+                ],
+            ],
+            'Big Spender' => [
+                'segment' => $segment,
+                'pattern' => 'Aktif (≤ 30 hari), rata-rata belanja ≥ Rp 150.000',
+                'segment_description' => 'Pelanggan aktif dengan rata-rata nilai transaksi tinggi (≥ Rp 150.000).',
+                'crm_recommendation' => 'Dorong pembelian berulang dengan penawaran menu porsi besar dan paket bernilai tinggi.',
+                'badge_color' => 'black',
+                'voucher_preset' => [
+                    'code_prefix' => 'SPEND',
+                    'title' => 'Voucher Pelanggan Big Spender',
+                    'discount_type' => 'percentage',
+                    'discount_value' => 15,
+                    'min_purchase' => 75000,
+                    'validity_days' => 10,
+                    'notes' => 'Penawaran untuk pelanggan aktif dengan rata-rata transaksi minimal Rp 150.000.',
+                    'crm_action_label' => 'Diskon Big Spender 15% (Min. Rp 75.000)',
+                ],
+            ],
+            'Pembeli Reguler' => [
+                'segment' => $segment,
+                'pattern' => 'Aktif (≤ 30 hari), belanja 1–2x standar',
+                'segment_description' => 'Pelanggan aktif yang berbelanja 1–2 kali dengan nilai standar.',
+                'crm_recommendation' => 'Dorong pembelian berikutnya dengan rekomendasi menu mingguan dan promo ringan.',
+                'badge_color' => 'gray',
+                'voucher_preset' => [
+                    'code_prefix' => 'REGULER',
+                    'title' => 'Voucher Pembeli Reguler',
+                    'discount_type' => 'percentage',
+                    'discount_value' => 10,
+                    'min_purchase' => 30000,
+                    'validity_days' => 7,
+                    'notes' => 'Penawaran untuk menjaga pelanggan reguler tetap bertransaksi.',
+                    'crm_action_label' => 'Diskon Reguler 10% (Min. Rp 30.000)',
+                ],
+            ],
+            'Tidak Aktif' => [
+                'segment' => $segment,
+                'pattern' => 'Tidak ada transaksi > 30 hari',
+                'segment_description' => 'Pelanggan yang pernah bertransaksi tetapi tidak membeli lagi selama lebih dari 30 hari.',
+                'crm_recommendation' => 'Lakukan reaktivasi melalui pengingat menu favorit dan voucher kembali belanja.',
                 'badge_color' => 'red',
                 'voucher_preset' => [
-                    'code_prefix' => 'MISSYOU',
-                    'title' => 'Voucher Pemesanan Kembali',
+                    'code_prefix' => 'WINBACK',
+                    'title' => 'Voucher Reaktivasi Pelanggan',
                     'discount_type' => 'percentage',
                     'discount_value' => 20,
                     'min_purchase' => 40000,
                     'validity_days' => 10,
-                    'notes' => 'Penawaran kembali memesan untuk pelanggan rutin yang mulai pasif.',
-                    'crm_action_label' => 'Diskon Comeback Rutin 20% (Min. Rp 40.000)',
+                    'notes' => 'Penawaran untuk pelanggan yang tidak bertransaksi selama lebih dari 30 hari.',
+                    'crm_action_label' => 'Diskon Reaktivasi 20% (Min. Rp 40.000)',
                 ],
-            ];
-        }
-
-        // 7. R- F- M+ : Previously Big Spenders
-        if (!$isRHigh && !$isFHigh && $isMHigh) {
-            return [
-                'segment' => 'Previously Big Spenders',
-                'pattern' => 'M Tinggi, RF Rendah',
-                'segment_description' => 'Pelanggan yang pernah melakukan transaksi besar namun frekuensi rendah dan sudah lama tidak aktif.',
-                'crm_recommendation' => 'Penawaran paket katering acara atau porsi keluarga untuk mengaktifkan kembali.',
-                'badge_color' => 'red',
-                'voucher_preset' => [
-                    'code_prefix' => 'COMEBACK',
-                    'title' => 'Penawaran Spesial Pesanan Kembali',
-                    'discount_type' => 'percentage',
-                    'discount_value' => 20,
-                    'min_purchase' => 60000,
-                    'validity_days' => 10,
-                    'notes' => 'Mendorong pelanggan bernilai belanja besar untuk memesan kembali.',
-                    'crm_action_label' => 'Diskon Belanja Besar 20% (Min. Rp 60.000)',
-                ],
-            ];
-        }
-
-        // 8. R- F- M- : Hibernating / Pasif
-        return [
-            'segment' => 'Hibernating / Pasif',
-            'pattern' => 'RFM Rendah',
-            'segment_description' => 'Pelanggan pasif dengan frekuensi dan nominal belanja rendah.',
-            'crm_recommendation' => 'Pengiriman informasi promo menu hemat secara berkala.',
-            'badge_color' => 'gray',
-            'voucher_preset' => [
-                'code_prefix' => 'WINBACK',
-                'title' => 'Voucher Diskon Pelanggan Pasif',
-                'discount_type' => 'percentage',
-                'discount_value' => 15,
-                'min_purchase' => 30000,
-                'validity_days' => 7,
-                'notes' => 'Membangunkan kembali minat beli pelanggan.',
-                'crm_action_label' => 'Diskon Bangunkan Pelanggan 15% (Min. Rp 30.000)',
             ],
-        ];
+            default => throw new \InvalidArgumentException("Unknown RFM segment: {$segment}"),
+        };
     }
 
     /**
@@ -725,25 +687,19 @@ class RfmService
         $totalRevenue = (float) $processedUsers->sum('rfm.monetary_total_spent');
         $totalTransactions = (int) $processedUsers->sum('rfm.frequency_paid_orders');
 
-        // Active customers: has valid orders and recency <= 14 days (or score_r >= 4)
+        // Active customers: has valid orders and bought again within the last 30 days.
         $activeCustomers = $processedUsers->filter(function ($u) {
             $days = $u['rfm']['recency_days'] ?? null;
-            return $days !== null && $days <= 14 && ($u['rfm']['frequency_paid_orders'] ?? 0) > 0;
+            return $days !== null && $days <= 30 && ($u['rfm']['frequency_paid_orders'] ?? 0) > 0;
         })->count();
 
-        // Segments breakdown (8 Categories)
-        $championsCount = $processedUsers->where('rfm.segment', 'Champions')->count();
-        $loyalRepeatersCount = $processedUsers->where('rfm.segment', 'Loyal Repeaters')->count();
-        $bigSpendersCount = $processedUsers->where('rfm.segment', 'Big Spenders (Baru)')->count();
-        $newCustomersCount = $processedUsers->where('rfm.segment', 'New / Recent Customers')->count();
-        $atRiskVipCount = $processedUsers->where('rfm.segment', 'At Risk VIP')->count();
-        $atRiskRoutineCount = $processedUsers->where('rfm.segment', 'At Risk Routine')->count();
-        $prevBigSpendersCount = $processedUsers->where('rfm.segment', 'Previously Big Spenders')->count();
-        $hibernatingCount = $processedUsers->where('rfm.segment', 'Hibernating / Pasif')->count();
-        $unpurchasedCount = $processedUsers->where('rfm.segment', 'Belum Bertransaksi')->count();
-
-        // Combined At Risk
-        $atRiskTotal = $atRiskVipCount + $atRiskRoutineCount;
+        // Segments breakdown (6 ordered business categories)
+        $newCustomersCount = $processedUsers->where('rfm.segment', 'Pelanggan Baru')->count();
+        $unpurchasedCount = $processedUsers->where('rfm.segment', 'Belum Pernah Belanja')->count();
+        $loyalCount = $processedUsers->where('rfm.segment', 'Pelanggan Loyal')->count();
+        $bigSpendersCount = $processedUsers->where('rfm.segment', 'Big Spender')->count();
+        $regularCount = $processedUsers->where('rfm.segment', 'Pembeli Reguler')->count();
+        $inactiveCount = $processedUsers->where('rfm.segment', 'Tidak Aktif')->count();
 
         // RFM code distribution
         $rfmCodeDistribution = [];
@@ -762,22 +718,12 @@ class RfmService
             'total_transactions' => $totalTransactions,
             'active_customers' => $activeCustomers,
 
-            // 8 Segment Counts
-            'champions_count' => $championsCount,
-            'loyal_repeaters_count' => $loyalRepeatersCount,
-            'big_spenders_count' => $bigSpendersCount,
             'new_customers_count' => $newCustomersCount,
-            'at_risk_vip_count' => $atRiskVipCount,
-            'at_risk_routine_count' => $atRiskRoutineCount,
-            'previously_big_spenders_count' => $prevBigSpendersCount,
-            'hibernating_count' => $hibernatingCount,
             'unpurchased_customers_count' => $unpurchasedCount,
-
-            // Backward compatibility
-            'at_risk_customers_count' => $atRiskTotal,
-            'at_risk_customers' => $atRiskTotal,
-            'loyal_customers' => $loyalRepeatersCount,
-            'loyal_customers_count' => $loyalRepeatersCount,
+            'loyal_customers_count' => $loyalCount,
+            'big_spenders_count' => $bigSpendersCount,
+            'regular_customers_count' => $regularCount,
+            'inactive_customers_count' => $inactiveCount,
 
             // RFM Code Distribution
             'rfm_code_distribution' => $rfmCodeDistribution,

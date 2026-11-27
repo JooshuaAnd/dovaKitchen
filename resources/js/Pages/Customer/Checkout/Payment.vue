@@ -1,7 +1,7 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
-import { UploadCloud, CheckCircle, Ticket } from 'lucide-vue-next';
-import { ref } from 'vue';
+import { UploadCloud, CheckCircle, Ticket, ChevronDown, Check } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
     order: {
@@ -21,22 +21,38 @@ const form = useForm({
 const voucherForm = useForm({ voucher_code: '' });
 
 const previewUrl = ref(null);
+const voucherMenuOpen = ref(false);
+
+const selectedVoucher = computed(() => props.vouchers.find(voucher => voucher.code === voucherForm.voucher_code));
+
+const chooseVoucher = (code) => {
+    voucherForm.voucher_code = code;
+    voucherMenuOpen.value = false;
+};
 
 const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
+        form.clearErrors('payment_proof');
+        if (file.size > 10 * 1024 * 1024) {
+            form.setError('payment_proof', 'Ukuran file terlalu besar (maksimal 10MB).');
+            return;
+        }
         form.payment_proof = file;
         previewUrl.value = URL.createObjectURL(file);
     }
 };
 
 const submit = () => {
+    if (!form.payment_proof) return;
     form.post(route('payment-proof.store', props.order.id), {
         preserveScroll: true,
+        forceFormData: true,
     });
 };
 
 const applyVoucher = () => {
+    voucherMenuOpen.value = false;
     voucherForm.put(route('orders.voucher.apply', props.order.id), { preserveScroll: true });
 };
 
@@ -93,13 +109,46 @@ const formatPrice = (price) => {
                         <h3 class="font-bold text-indigo-950">Anda memiliki voucher yang bisa digunakan</h3>
                         <p class="mt-1 text-sm text-indigo-800">Pilih voucher untuk menghitung ulang total pembayaran.</p>
                         <form @submit.prevent="applyVoucher" class="mt-4 flex flex-col gap-2 sm:flex-row">
-                            <select v-model="voucherForm.voucher_code" class="min-w-0 flex-1 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-gray-900">
-                                <option value="">Pilih voucher</option>
-                                <option v-for="voucher in vouchers" :key="voucher.id" :value="voucher.code">
-                                    {{ voucher.code }} — {{ voucher.formatted_discount }} (min. {{ formatPrice(voucher.min_purchase) }})
-                                </option>
-                            </select>
-                            <button :disabled="!voucherForm.voucher_code || voucherForm.processing" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Gunakan</button>
+                            <div class="relative min-w-0 flex-1" @keydown.esc="voucherMenuOpen = false">
+                                <button
+                                    type="button"
+                                    class="flex w-full items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-left shadow-sm transition hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                                    :aria-expanded="voucherMenuOpen"
+                                    aria-haspopup="listbox"
+                                    @click="voucherMenuOpen = !voucherMenuOpen"
+                                >
+                                    <span v-if="selectedVoucher" class="min-w-0">
+                                        <span class="block truncate font-mono text-sm font-bold text-gray-900">{{ selectedVoucher.code }}</span>
+                                        <span class="block truncate text-xs text-indigo-700">{{ selectedVoucher.formatted_discount }} · min. {{ formatPrice(selectedVoucher.min_purchase) }}</span>
+                                    </span>
+                                    <span v-else class="text-sm font-semibold text-gray-500">Pilih voucher</span>
+                                    <ChevronDown class="h-5 w-5 shrink-0 text-indigo-500 transition-transform" :class="{ 'rotate-180': voucherMenuOpen }" />
+                                </button>
+
+                                <div v-if="voucherMenuOpen" role="listbox" class="absolute left-0 right-0 z-20 mt-2 overflow-hidden rounded-xl border border-indigo-100 bg-white p-1.5 shadow-xl shadow-indigo-950/10">
+                                    <p class="px-3 pb-1.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-indigo-400">Voucher tersedia</p>
+                                    <button
+                                        v-for="voucher in vouchers"
+                                        :key="voucher.id"
+                                        type="button"
+                                        role="option"
+                                        :aria-selected="voucher.code === voucherForm.voucher_code"
+                                        class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-indigo-50"
+                                        :class="voucher.code === voucherForm.voucher_code ? 'bg-indigo-50' : ''"
+                                        @click="chooseVoucher(voucher.code)"
+                                    >
+                                        <span class="min-w-0">
+                                            <span class="flex items-center gap-2">
+                                                <span class="truncate font-mono text-sm font-bold text-gray-900">{{ voucher.code }}</span>
+                                                <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">{{ voucher.formatted_discount }}</span>
+                                            </span>
+                                            <span class="mt-1 block text-xs text-gray-500">Minimal belanja {{ formatPrice(voucher.min_purchase) }}</span>
+                                        </span>
+                                        <Check v-if="voucher.code === voucherForm.voucher_code" class="h-4 w-4 shrink-0 text-indigo-600" />
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" :disabled="!voucherForm.voucher_code || voucherForm.processing" class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">{{ voucherForm.processing ? 'Memproses...' : 'Gunakan' }}</button>
                         </form>
                         <p v-if="voucherForm.errors.voucher_code" class="mt-2 text-xs font-medium text-red-600">{{ voucherForm.errors.voucher_code }}</p>
                     </div>
@@ -145,13 +194,18 @@ const formatPrice = (price) => {
                             <div v-if="previewUrl" class="space-y-3">
                                 <img :src="previewUrl" class="max-h-40 mx-auto rounded-lg shadow-sm" />
                                 <p class="text-sm font-medium text-blue-600">File dipilih</p>
+                                <p class="text-xs text-gray-400">Klik untuk mengganti gambar</p>
                             </div>
                             <div v-else class="space-y-2">
                                 <UploadCloud class="w-10 h-10 text-gray-400 mx-auto" />
                                 <p class="text-sm font-semibold text-gray-700">Klik atau seret gambar ke sini</p>
-                                <p class="text-xs text-gray-500">PNG, JPG up to 2MB</p>
+                                <p class="text-xs text-gray-500">PNG, JPG, WEBP hingga 10MB</p>
                             </div>
                         </div>
+
+                        <p v-if="form.errors.payment_proof" class="text-xs font-semibold text-red-600 text-center">
+                            {{ form.errors.payment_proof }}
+                        </p>
 
                         <button 
                             type="submit" 

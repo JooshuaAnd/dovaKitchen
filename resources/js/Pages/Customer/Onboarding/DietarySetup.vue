@@ -81,19 +81,19 @@ const submit = () => {
 <template>
     <Head title="Profil Diet" />
     
-    <div class="min-h-screen bg-white flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-        <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
+    <div class="min-h-screen bg-white flex flex-col justify-start px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div class="mx-auto w-full max-w-md text-center">
             <ChefHat class="mx-auto h-12 w-12 text-red-600" />
-            <h2 class="mt-6 text-3xl font-black text-gray-900">Apakah Anda memiliki alergi atau pantangan makanan?</h2>
-            <p class="mt-2 text-sm text-gray-600">
+            <h2 class="mx-auto mt-5 max-w-sm text-3xl leading-tight font-black text-gray-900">Apakah Anda memiliki alergi atau pantangan makanan?</h2>
+            <p class="mx-auto mt-3 max-w-sm text-sm leading-6 text-gray-600">
                 Pilih bahan makanan yang tidak bisa Anda makan. Kami akan menyembunyikan menu yang mengandung alergen ini.
             </p>
         </div>
 
-        <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-xl">
-            <div class="bg-gray-50 py-8 px-4 shadow-sm border border-gray-100 sm:rounded-2xl sm:px-10">
+        <div class="mx-auto mt-6 w-full max-w-xl sm:mt-8">
+            <div class="rounded-2xl border border-gray-100 bg-gray-50 px-4 py-6 shadow-sm sm:px-10 sm:py-8">
                 <form @submit.prevent="submit">
-                    <div class="space-y-6 mb-8 text-left relative">
+                    <div class="relative mb-8 space-y-5 text-left">
                         <!-- Full screen overlay to close dropdowns -->
                         <div v-if="expandedCategory" @click="expandedCategory = null" class="fixed inset-0 z-0"></div>
                         
@@ -103,13 +103,13 @@ const submit = () => {
                             class="relative"
                             :class="expandedCategory === category ? 'z-50' : 'z-10'"
                         >
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">{{ category }}</label>
+                            <label class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">{{ category }}</label>
                             
                             <div class="relative">
                                 <button 
                                     type="button"
                                     @click="toggleCategory(category)"
-                                    class="w-full bg-white border border-gray-300 rounded-lg shadow-sm pl-4 pr-10 py-3 text-left cursor-default focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors"
+                                    class="w-full rounded-xl border border-gray-300 bg-white py-3.5 pl-4 pr-10 text-left text-base font-medium text-gray-900 shadow-xs transition-colors focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:text-sm"
                                     :class="{'border-blue-500 ring-2 ring-blue-500': expandedCategory === category}"
                                 >
                                     <span class="block truncate text-gray-700 font-medium">
@@ -128,13 +128,13 @@ const submit = () => {
                                     leave-from-class="transform opacity-100 scale-100"
                                     leave-to-class="transform opacity-0 scale-95"
                                 >
-                                    <div v-show="expandedCategory === category" class="absolute z-20 mt-1 w-full bg-white shadow-xl max-h-60 rounded-lg py-2 text-base ring-1 ring-black ring-opacity-5 flex flex-col focus:outline-none sm:text-sm">
+                                    <div v-show="expandedCategory === category" class="absolute z-20 mt-1 flex max-h-60 w-full flex-col rounded-xl bg-white py-2 text-base shadow-xl ring-1 ring-black/5 focus:outline-none sm:text-sm">
                                         <div class="px-3 pb-2 border-b border-gray-100">
                                             <input 
                                                 type="text" 
                                                 v-model="searchQueries[category]" 
                                                 placeholder="Ketik untuk mencari..." 
-                                                class="w-full text-sm border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 py-1.5"
+                                                class="w-full rounded-lg border-gray-300 py-2 text-base focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                                                 @click.stop
                                             >
                                         </div>
@@ -183,7 +183,7 @@ const submit = () => {
                         </div>
                     </div>
                     
-                    <div class="flex items-center justify-between mt-8">
+                    <div class="mt-8 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <button 
                             type="button" 
                             @click="form.allergen_ids = []" 
@@ -194,7 +194,7 @@ const submit = () => {
                         <button 
                             type="submit" 
                             :disabled="form.processing"
-                            class="inline-flex justify-center rounded-xl border border-transparent bg-blue-600 py-3 px-8 text-sm font-bold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 transition-colors"
+                            class="inline-flex w-full justify-center rounded-xl border border-transparent bg-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 sm:w-auto"
                         >
                             {{ form.processing ? 'Menyimpan...' : 'Simpan & Lanjutkan' }}
                         </button>

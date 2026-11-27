@@ -467,47 +467,49 @@ onUnmounted(() => {
 
 
         <!-- Add Ingredient Modal -->
-        <div v-if="showAddModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200 animate-in fade-in zoom-in-95 duration-150">
-                <div class="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
-                    <h3 class="text-lg font-bold text-gray-900 flex items-center">
-                        <Plus class="w-5 h-5 mr-1.5 text-gray-800" />
-                        Tambah Bahan Baku Baru
+        <div v-if="showAddModal" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 sm:p-6">
+            <div class="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150 sm:max-h-none sm:p-6">
+                <div class="mb-5 flex items-start justify-between gap-3 border-b border-gray-200 pb-4">
+                    <h3 class="flex min-w-0 items-center text-base font-bold leading-6 text-gray-900 sm:text-lg">
+                        <Plus class="mr-1.5 h-5 w-5 shrink-0 text-gray-800" />
+                        <span>Tambah Bahan Baku Baru</span>
                     </h3>
                     <button 
                         type="button" 
                         @click="showAddModal = false" 
-                        class="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 cursor-pointer"
+                        class="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 cursor-pointer"
                     >
-                        <X class="w-5 h-5" />
+                        <X class="h-5 w-5" />
                     </button>
                 </div>
 
-                <div v-if="addErrorMsg" class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 font-medium">
+                <div v-if="addErrorMsg" class="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
                     {{ addErrorMsg }}
                 </div>
 
-                <div class="space-y-4">
+                <div class="space-y-5">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">
+                        <label for="new-ingredient-name" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
                             Nama Bahan Baku <span class="text-red-500">*</span>
                         </label>
                         <input 
-                            v-model="newIngredientName" 
-                            type="text" 
+                            id="new-ingredient-name"
+                            v-model="newIngredientName"
+                            type="text"
                             placeholder="Contoh: Lobster, Jamur Enoki, Keju Mozzarella..."
-                            class="w-full text-sm border-gray-300 rounded-lg focus:border-gray-900 focus:ring-gray-900"
+                            class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                             @keyup.enter="submitNewIngredient"
                         >
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">
+                        <label for="new-ingredient-category" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
                             Kategori <span class="text-red-500">*</span>
                         </label>
                         <select 
-                            v-model="newIngredientCategory" 
-                            class="w-full text-sm border-gray-300 rounded-lg focus:border-gray-900 focus:ring-gray-900"
+                            id="new-ingredient-category"
+                            v-model="newIngredientCategory"
+                            class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                         >
                             <option v-for="cat in orderedCategories" :key="cat" :value="cat">
                                 {{ getCategoryMeta(cat).icon }} {{ getCategoryMeta(cat).label }}
@@ -516,11 +518,11 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <div class="mt-6 flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                <div class="mt-6 flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
                     <button 
                         type="button" 
                         @click="showAddModal = false" 
-                        class="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                        class="w-full rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800 cursor-pointer sm:w-auto"
                     >
                         Batal
                     </button>
@@ -528,7 +530,7 @@ onUnmounted(() => {
                         type="button" 
                         @click="submitNewIngredient" 
                         :disabled="isSubmittingNew || !newIngredientName.trim()"
-                        class="inline-flex items-center px-4 py-2 text-sm font-bold text-white bg-gray-900 hover:bg-black rounded-lg shadow-sm disabled:opacity-50 transition-colors cursor-pointer"
+                        class="inline-flex w-full items-center justify-center rounded-xl bg-gray-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-black disabled:opacity-50 cursor-pointer sm:w-auto"
                     >
                         <span v-if="isSubmittingNew">Menyimpan...</span>
                         <span v-else>Simpan & Gunakan</span>

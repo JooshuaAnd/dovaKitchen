@@ -25,7 +25,7 @@ class VoucherManagementTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.vouchers.store'), [
             'title' => 'Promo Sambutan',
-            'rfm_segment' => 'Belum Bertransaksi',
+            'rfm_segment' => 'Belum Pernah Belanja',
             'discount_type' => 'percentage',
             'discount_value' => 15,
             'min_purchase' => 30000,
@@ -34,7 +34,7 @@ class VoucherManagementTest extends TestCase
 
         $this->assertDatabaseHas('voucher_templates', [
             'title' => 'Promo Sambutan',
-            'rfm_segment' => 'Belum Bertransaksi',
+            'rfm_segment' => 'Belum Pernah Belanja',
             'code_prefix' => 'PERDANA',
             'discount_value' => 15,
         ]);
@@ -47,15 +47,12 @@ class VoucherManagementTest extends TestCase
         $this->actingAs($admin)->get(route('admin.vouchers.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('segments', [
-                    'Belum Bertransaksi',
-                    'Champions',
-                    'Loyal Repeaters',
-                    'Big Spenders (Baru)',
-                    'New / Recent Customers',
-                    'At Risk VIP',
-                    'At Risk Routine',
-                    'Previously Big Spenders',
-                    'Hibernating / Pasif',
+                    'Pelanggan Baru',
+                    'Belum Pernah Belanja',
+                    'Pelanggan Loyal',
+                    'Big Spender',
+                    'Pembeli Reguler',
+                    'Tidak Aktif',
                 ])
             );
     }
@@ -64,21 +61,21 @@ class VoucherManagementTest extends TestCase
     {
         $admin = User::create(['name' => 'Admin', 'email' => 'filter-admin@example.com', 'password' => bcrypt('password'), 'is_admin' => true]);
         VoucherTemplate::create([
-            'title' => 'Voucher Champion', 'code_prefix' => 'CHAMP', 'rfm_segment' => 'Champions',
+            'title' => 'Voucher Loyal', 'code_prefix' => 'LOYAL', 'rfm_segment' => 'Pelanggan Loyal',
             'discount_type' => 'percentage', 'discount_value' => 20, 'min_purchase' => 50000,
             'valid_until' => now()->addWeek(),
         ]);
         VoucherTemplate::create([
-            'title' => 'Voucher Pasif', 'code_prefix' => 'PASIF', 'rfm_segment' => 'Hibernating / Pasif',
+            'title' => 'Voucher Reguler', 'code_prefix' => 'REGULER', 'rfm_segment' => 'Pembeli Reguler',
             'discount_type' => 'percentage', 'discount_value' => 15, 'min_purchase' => 30000,
             'valid_until' => now()->addWeek(),
         ]);
 
-        $this->actingAs($admin)->get(route('admin.vouchers.index', ['rfm_segment' => 'Champions']))
+        $this->actingAs($admin)->get(route('admin.vouchers.index', ['rfm_segment' => 'Pelanggan Loyal']))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('selectedSegment', 'Champions')
+                ->where('selectedSegment', 'Pelanggan Loyal')
                 ->has('templates', 1)
-                ->where('templates.0.rfm_segment', 'Champions')
+                ->where('templates.0.rfm_segment', 'Pelanggan Loyal')
             );
     }
 
@@ -88,7 +85,7 @@ class VoucherManagementTest extends TestCase
         $customer = User::create(['name' => 'Customer', 'email' => 'cleanup-customer@example.com', 'password' => bcrypt('password')]);
 
         $expiredTemplate = VoucherTemplate::create([
-            'title' => 'Template Kedaluwarsa', 'code_prefix' => 'EXPIRED', 'rfm_segment' => 'Champions',
+            'title' => 'Template Kedaluwarsa', 'code_prefix' => 'EXPIRED', 'rfm_segment' => 'Pelanggan Loyal',
             'discount_type' => 'percentage', 'discount_value' => 10, 'min_purchase' => 0,
             'valid_until' => now()->subDay(),
         ]);

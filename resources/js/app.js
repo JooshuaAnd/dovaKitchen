@@ -26,13 +26,14 @@ const routes = {
     'profile.update': '/profile',
     
     // Admin Routes
-    'admin.dashboard': '/admin/menus',
+    'admin.dashboard': '/admin',
     'admin.menus.index': '/admin/menus',
     'admin.menus.create': '/admin/menus/create',
     'admin.menus.store': '/admin/menus',
     'admin.weekly-management.index': '/admin/weekly-management',
     'admin.weekly-management.update': '/admin/weekly-management',
     'admin.users.index': '/admin/users',
+    'admin.users.export': '/admin/users/export',
     'admin.users.destroy': '/admin/users',
     'admin.vouchers.index': '/admin/vouchers',
     'admin.vouchers.store': '/admin/vouchers',

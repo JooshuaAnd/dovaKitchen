@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Menu;
 use App\Models\User;
 use App\Models\VoucherTemplate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,6 +95,53 @@ class UserControllerRfmTest extends TestCase
         );
     }
 
+    public function test_admin_user_payload_includes_order_history_details(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Dova',
+            'email' => 'history-admin@dovakitchen.com',
+            'password' => bcrypt('password'),
+            'is_admin' => true,
+        ]);
+        $customer = User::create([
+            'name' => 'Customer History',
+            'email' => 'history-customer@dovakitchen.com',
+            'password' => bcrypt('password'),
+            'is_admin' => false,
+        ]);
+        $menu = Menu::create([
+            'name' => 'Nasi Ayam',
+            'price' => 25000,
+            'description' => 'Menu makan siang',
+            'is_active' => true,
+        ]);
+        $order = Order::create([
+            'user_id' => $customer->id,
+            'order_code' => 'ORD-HISTORY-001',
+            'subtotal_amount' => 50000,
+            'discount_amount' => 0,
+            'total_amount' => 50000,
+            'payment_status' => 'paid',
+        ]);
+        OrderItem::create([
+            'order_id' => $order->id,
+            'menu_id' => $menu->id,
+            'service_date' => now()->addDay()->toDateString(),
+            'portion_quantity' => 2,
+            'unit_price' => 25000,
+            'subtotal' => 50000,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.users.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Users/Index')
+                ->has('users', 1)
+                ->where('users.0.id', $customer->id)
+                ->where('users.0.orders.0.order_code', 'ORD-HISTORY-001')
+                ->where('users.0.orders.0.order_items.0.menu.name', 'Nasi Ayam')
+            );
+    }
+
     public function test_admin_can_delete_user(): void
     {
         $admin = User::create([
@@ -138,7 +187,7 @@ class UserControllerRfmTest extends TestCase
             'discount_value' => 20,
             'min_purchase' => 50000,
             'valid_until' => now()->addDays(7)->format('Y-m-d'),
-            'rfm_segment' => 'Champions',
+            'rfm_segment' => 'Pelanggan Loyal',
             'title' => 'Reward Loyalitas',
             'notes' => 'Voucher apresiasi pelanggan aktif',
         ];
@@ -166,7 +215,7 @@ class UserControllerRfmTest extends TestCase
         $admin = User::create(['name' => 'Admin', 'email' => 'template-admin@example.com', 'password' => bcrypt('password'), 'is_admin' => true]);
         $customer = User::create(['name' => 'Customer', 'email' => 'template-customer@example.com', 'password' => bcrypt('password')]);
         $template = VoucherTemplate::create([
-            'title' => 'Voucher Sambutan', 'code_prefix' => 'WELCOME', 'rfm_segment' => 'Belum Bertransaksi',
+            'title' => 'Voucher Sambutan', 'code_prefix' => 'WELCOME', 'rfm_segment' => 'Pelanggan Baru',
             'discount_type' => 'percentage', 'discount_value' => 15, 'min_purchase' => 0,
             'valid_until' => now()->addWeek(),
         ]);
@@ -176,17 +225,22 @@ class UserControllerRfmTest extends TestCase
         $this->assertDatabaseHas('vouchers', [
             'user_id' => $customer->id,
             'title' => 'Voucher Sambutan',
-            'rfm_segment' => 'Belum Bertransaksi',
+            'rfm_segment' => 'Pelanggan Baru',
         ]);
 
+        $this->actingAs($admin)->post(route('admin.users.vouchers.assign', [$customer, $template]))->assertRedirect();
+        $this->assertSame(1, \App\Models\Voucher::where('user_id', $customer->id)
+            ->where('title', 'Voucher Sambutan')
+            ->count());
+
         $otherTemplate = VoucherTemplate::create([
-            'title' => 'Voucher Champion', 'code_prefix' => 'CHAMP', 'rfm_segment' => 'Champions',
+            'title' => 'Voucher Loyal', 'code_prefix' => 'LOYAL', 'rfm_segment' => 'Pelanggan Loyal',
             'discount_type' => 'percentage', 'discount_value' => 20, 'min_purchase' => 0,
             'valid_until' => now()->addWeek(),
         ]);
 
         $this->actingAs($admin)->post(route('admin.users.vouchers.assign', [$customer, $otherTemplate]))->assertStatus(422);
-        $this->assertDatabaseMissing('vouchers', ['user_id' => $customer->id, 'title' => 'Voucher Champion']);
+        $this->assertDatabaseMissing('vouchers', ['user_id' => $customer->id, 'title' => 'Voucher Loyal']);
     }
 
     public function test_customer_can_redeem_voucher_at_checkout(): void
@@ -287,5 +341,36 @@ class UserControllerRfmTest extends TestCase
             'total_amount' => 50000,
             'discount_type' => null,
         ]);
+    }
+
+    public function test_admin_can_export_user_rfm_data_to_csv(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Dova',
+            'email' => 'admin-export@dovakitchen.com',
+            'password' => bcrypt('password'),
+            'is_admin' => true,
+        ]);
+
+        $customer = User::create([
+            'name' => 'Kustomer Export',
+            'phone' => '081234567890',
+            'email' => 'export@gmail.com',
+            'password' => bcrypt('password'),
+            'is_admin' => false,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.users.export'));
+
+        $response->assertStatus(200);
+        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+
+        $content = $response->streamedContent();
+        $this->assertStringContainsString('Nama Pelanggan', $content);
+        $this->assertStringContainsString('No. Telepon', $content);
+        $this->assertStringContainsString('Kode RFM', $content);
+        $this->assertStringContainsString('Segmentasi RFM', $content);
+        $this->assertStringContainsString('Kustomer Export', $content);
+        $this->assertStringContainsString('081234567890', $content);
     }
 }
