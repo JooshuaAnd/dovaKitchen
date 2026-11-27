@@ -174,7 +174,7 @@ const statusBadge = (status) => ({
                     <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm hover:border-gray-300 transition-all">
                         <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-500">
                             <span>Kas Minggu Ini</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-50 text-blue-700 font-bold border border-blue-200">Senin–Jumat</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-50 text-blue-700 font-bold border border-blue-200">Senin–Minggu</span>
                         </div>
                         <p class="mt-2 text-2xl font-black text-gray-900">{{ formatPrice(financials.week_revenue) }}</p>
                         <p class="mt-1 text-xs text-gray-500">Akumulasi periode minggu berjalan</p>

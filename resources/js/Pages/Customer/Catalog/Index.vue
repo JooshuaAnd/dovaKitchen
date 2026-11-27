@@ -28,13 +28,15 @@ const props = defineProps({
     }
 });
 
-// Calculate day states (monday-friday) based on menus
+// Calculate day states (monday-sunday) based on menus
 const days = [
     { id: 'monday', label: 'Senin', disabled: false },
     { id: 'tuesday', label: 'Selasa', disabled: false },
     { id: 'wednesday', label: 'Rabu', disabled: false },
     { id: 'thursday', label: 'Kamis', disabled: false },
     { id: 'friday', label: 'Jumat', disabled: false },
+    { id: 'saturday', label: 'Sabtu', disabled: false },
+    { id: 'sunday', label: 'Minggu', disabled: false },
 ];
 
 days.forEach(day => {

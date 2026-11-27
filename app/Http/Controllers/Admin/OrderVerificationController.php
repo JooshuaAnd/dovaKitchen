@@ -34,14 +34,22 @@ class OrderVerificationController extends Controller
             'status' => 'required|in:paid,rejected',
         ]);
 
-        abort_unless($order->payment_status === 'awaiting_verification', 422, 'Pesanan belum mengunggah bukti pembayaran.');
+        // 1. Jika pesanan sudah memiliki status yang sama (misal terklik ganda / sudah diverifikasi sebelumnya)
+        if ($order->payment_status === $validated['status']) {
+            return back()->with('success', 'Pesanan #' . $order->order_code . ' sudah berstatus ' . ($validated['status'] === 'paid' ? 'lunas' : 'ditolak') . '.');
+        }
 
-        // Memperbarui kolom 'payment_status' pada database pesanan sesuai dengan status yang divalidasi
+        // 2. Pesanan yang belum mengunggah bukti transfer tidak dapat diverifikasi
+        if ($order->payment_status === 'pending_payment' || empty($order->payment_proof_path)) {
+            abort(422, 'Pesanan belum mengunggah bukti pembayaran.');
+        }
+
+        // 3. Memperbarui kolom 'payment_status' pada database pesanan sesuai dengan status yang divalidasi
         $order->update([
             'payment_status' => $validated['status'],
         ]);
 
         // Mengembalikan pengguna (admin) ke halaman sebelumnya dengan membawa pesan sukses (session flash message)
-        return back()->with('success', 'Order status updated to ' . $validated['status']);
+        return back()->with('success', 'Status pesanan #' . $order->order_code . ' berhasil diperbarui.');
     }
 }

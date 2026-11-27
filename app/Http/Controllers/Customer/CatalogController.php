@@ -19,14 +19,15 @@ class CatalogController extends Controller
 
         // Mendapatkan waktu saat ini di zona waktu Jakarta
         $now = Carbon::now('Asia/Jakarta');
-        // Menentukan rentang tanggal minggu yang sedang berjalan (Senin sampai Jumat)
+        // Menentukan rentang tanggal minggu yang sedang berjalan (Senin sampai Minggu)
         $startOfWeek = $now->copy()->startOfWeek();
-        $endOfWeek = $startOfWeek->copy()->addDays(4);
+        $endOfWeek = $startOfWeek->copy()->addDays(6);
 
         // 2. Mengambil seluruh menu aktif. Kecocokan dietary ditandai pada data menu,
         // bukan disembunyikan, agar pelanggan tetap dapat melihat pilihan yang tersedia.
         $dailyMenus = DailyMenu::with('menu.allergens') // Ambil jadwal harian berserta menu dan data alergi dari menu tersebut
-            ->whereBetween('service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()]) // Hanya untuk minggu ini
+            ->whereDate('service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('service_date', '<=', $endOfWeek->toDateString())
             ->whereHas('menu', function ($query) {
                 $query->where('is_active', true);
             })

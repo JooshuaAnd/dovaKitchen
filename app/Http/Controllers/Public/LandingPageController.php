@@ -19,13 +19,14 @@ class LandingPageController extends Controller
         $now = Carbon::now('Asia/Jakarta');
         
         // Menentukan rentang tanggal untuk minggu yang sedang berjalan saat ini
-        // (Dimulai dari hari Senin sampai hari Jumat)
+        // (Dimulai dari hari Senin sampai hari Minggu)
         $startOfWeek = $now->copy()->startOfWeek();
-        $endOfWeek = $startOfWeek->copy()->addDays(4);
+        $endOfWeek = $startOfWeek->copy()->addDays(6);
 
         // 2. MENGAMBIL JADWAL MENU MINGGU INI DARI DATABASE
         $dailyMenus = DailyMenu::with('menu.allergens') // Ambil jadwal harian berserta detail menu dan relasi alerginya
-            ->whereBetween('service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()]) // Hanya ambil jadwal untuk minggu ini
+            ->whereDate('service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('service_date', '<=', $endOfWeek->toDateString())
             ->whereHas('menu', function ($query) {
                 // Pastikan menu yang terambil hanya menu yang statusnya aktif ('is_active' = true)
                 $query->where('is_active', true);

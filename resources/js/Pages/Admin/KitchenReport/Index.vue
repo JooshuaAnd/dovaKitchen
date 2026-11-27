@@ -193,7 +193,7 @@ const totalWeeklyOrders = computed(() => {
                         </Link>
                         <div class="text-xs sm:text-sm font-bold text-gray-800 px-3 flex items-center whitespace-nowrap">
                             <CalendarIcon class="w-3.5 h-3.5 mr-2 text-gray-500" />
-                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(4, 'day').format('DD MMM YYYY') }}
+                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(6, 'day').format('DD MMM YYYY') }}
                         </div>
                         <Link :href="getNextWeekUrl()" class="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition-colors" title="Minggu Berikutnya">
                             <ChevronRight class="w-4 h-4" />
@@ -222,7 +222,7 @@ const totalWeeklyOrders = computed(() => {
                 <h2 class="text-2xl font-black text-gray-900 uppercase tracking-wide">DOVA KITCHEN</h2>
                 <h3 class="text-lg font-bold text-gray-800">Laporan Pemesanan Dapur & Rincian Pelanggan</h3>
                 <p class="text-sm text-gray-600 font-medium mt-1">
-                    Periode: {{ dayjs(currentWeekStart).format('DD MMMM YYYY') }} s/d {{ dayjs(currentWeekStart).add(4, 'day').format('DD MMMM YYYY') }}
+                    Periode: {{ dayjs(currentWeekStart).format('DD MMMM YYYY') }} s/d {{ dayjs(currentWeekStart).add(6, 'day').format('DD MMMM YYYY') }}
                 </p>
                 <div class="mt-2 text-xs text-gray-500">
                     Dicetak pada: {{ dayjs().format('DD MMMM YYYY, HH:mm') }} WIB
@@ -230,13 +230,13 @@ const totalWeeklyOrders = computed(() => {
             </div>
 
 
-            <!-- SECTION 1: RINGKASAN PORSI HARIAN (5-Day Grid for Kitchen Staff) -->
+            <!-- SECTION 1: RINGKASAN PORSI HARIAN (7-Day Grid for Kitchen Staff) -->
             <div class="mb-10">
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h2 class="text-lg sm:text-xl font-black text-gray-900 flex items-center">
                             <Utensils class="w-5 h-5 mr-2 text-gray-700" />
-                            Ringkasan Porsi Dapur (Senin - Jumat)
+                            Ringkasan Porsi Dapur (Senin - Minggu)
                         </h2>
                         <p class="text-xs text-gray-500 font-medium">
                             Jumlah porsi yang harus disiapkan oleh pihak Dova Kitchen untuk setiap menu
@@ -244,8 +244,8 @@ const totalWeeklyOrders = computed(() => {
                     </div>
                 </div>
 
-                <!-- 5-Column Grid -->
-                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3.5 print:grid-cols-5 print:gap-2">
+                <!-- 7-Column Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3.5 print:grid-cols-7 print:gap-2">
                     <div 
                         v-for="(day, idx) in weekDates" 
                         :key="day.date" 
@@ -364,7 +364,7 @@ const totalWeeklyOrders = computed(() => {
                         </div>
                     </div>
 
-                    <!-- Day Selector Tabs (Senin - Jumat & Semua Hari) -->
+                    <!-- Day Selector Tabs (Senin - Minggu & Semua Hari) -->
                     <div class="mt-5 flex flex-wrap gap-2 print:hidden">
                         <button
                             v-for="(day, idx) in weekDates"
@@ -401,7 +401,7 @@ const totalWeeklyOrders = computed(() => {
                                     : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
                             ]"
                         >
-                            <span>Semua Hari (Senin - Jumat)</span>
+                            <span>Semua Hari (Senin - Minggu)</span>
                             <span 
                                 :class="[
                                     'px-1.5 py-0.2 rounded text-[10px] font-bold',

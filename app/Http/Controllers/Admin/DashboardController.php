@@ -25,7 +25,7 @@ class DashboardController extends Controller
         $todayStr = $now->toDateString();
         $tomorrowStr = $now->copy()->addDay()->toDateString();
         $startOfWeek = $now->copy()->startOfWeek();
-        $endOfWeek = $startOfWeek->copy()->addDays(4);
+        $endOfWeek = $startOfWeek->copy()->addDays(6);
         $startOfMonth = $now->copy()->startOfMonth();
 
         // 1. Finansial & Arus Kas (Hanya pesanan berstatus paid & awaiting_verification)

@@ -25,6 +25,8 @@ const days = [
     { id: 'wednesday', label: 'Rabu' },
     { id: 'thursday', label: 'Kamis' },
     { id: 'friday', label: 'Jumat' },
+    { id: 'saturday', label: 'Sabtu' },
+    { id: 'sunday', label: 'Minggu' },
 ];
 
 const selectedDay = ref('monday');

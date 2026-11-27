@@ -57,4 +57,51 @@ class AdminOrderVisibilityTest extends TestCase
             ->has('insights.recent_orders', 2) // excludes ORD-PEND
         );
     }
+
+    public function test_admin_can_verify_awaiting_order_to_paid(): void
+    {
+        $admin = User::create(['name' => 'Admin Verify', 'email' => 'admin-verify@example.com', 'password' => bcrypt('password'), 'is_admin' => true]);
+        $customer = User::create(['name' => 'Customer Verify', 'email' => 'customer-verify@example.com', 'password' => bcrypt('password')]);
+
+        $order = Order::create([
+            'user_id' => $customer->id,
+            'order_code' => 'ORD-PROOF-1',
+            'subtotal_amount' => 50000,
+            'discount_amount' => 0,
+            'total_amount' => 50000,
+            'payment_status' => 'awaiting_verification',
+            'payment_proof_path' => 'proofs/test.png',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.orders.verify', $order), ['status' => 'paid'])
+            ->assertRedirect();
+
+        $this->assertEquals('paid', $order->fresh()->payment_status);
+
+        // Repeating approval request (e.g. double click) does not crash with 422
+        $this->actingAs($admin)
+            ->put(route('admin.orders.verify', $order), ['status' => 'paid'])
+            ->assertRedirect();
+    }
+
+    public function test_order_without_proof_cannot_be_verified(): void
+    {
+        $admin = User::create(['name' => 'Admin NoProof', 'email' => 'admin-noproof@example.com', 'password' => bcrypt('password'), 'is_admin' => true]);
+        $customer = User::create(['name' => 'Customer NoProof', 'email' => 'customer-noproof@example.com', 'password' => bcrypt('password')]);
+
+        $order = Order::create([
+            'user_id' => $customer->id,
+            'order_code' => 'ORD-NO-PROOF',
+            'subtotal_amount' => 50000,
+            'discount_amount' => 0,
+            'total_amount' => 50000,
+            'payment_status' => 'pending_payment',
+            'payment_proof_path' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.orders.verify', $order), ['status' => 'paid'])
+            ->assertStatus(422);
+    }
 }

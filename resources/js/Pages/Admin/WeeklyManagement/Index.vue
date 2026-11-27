@@ -21,6 +21,20 @@ import 'sweetalert2/dist/sweetalert2.min.css';
 
 dayjs.locale('id');
 
+const dayNameMap = {
+    Monday: 'Senin',
+    Tuesday: 'Selasa',
+    Wednesday: 'Rabu',
+    Thursday: 'Kamis',
+    Friday: 'Jumat',
+    Saturday: 'Sabtu',
+    Sunday: 'Minggu'
+};
+
+const formatDayName = (dayName) => {
+    return dayNameMap[dayName] || dayName;
+};
+
 const props = defineProps({
     weekDates: {
         type: Array,
@@ -53,7 +67,7 @@ const modalSearchQuery = ref('');
 
 const openModal = (date, dayName, currentMenus) => {
     activeDate.value = date;
-    activeDayName.value = dayName;
+    activeDayName.value = formatDayName(dayName);
     selectedMenuIds.value = (currentMenus || []).map(m => m.id);
     modalSearchQuery.value = '';
     isModalOpen.value = true;
@@ -157,7 +171,7 @@ const saveSchedule = () => {
                         </h1>
                     </div>
                     <p class="text-xs text-gray-500 font-medium">
-                        Atur katalog menu yang disajikan dan tersedia untuk pre-order setiap hari kerja (Senin - Jumat).
+                        Atur katalog menu yang disajikan dan tersedia untuk pre-order setiap hari (Senin - Minggu).
                     </p>
                 </div>
                 
@@ -170,7 +184,7 @@ const saveSchedule = () => {
                         </Link>
                         <div class="text-xs sm:text-sm font-bold text-gray-800 px-3 flex items-center whitespace-nowrap">
                             <CalendarIcon class="w-3.5 h-3.5 mr-2 text-gray-500" />
-                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(4, 'day').format('DD MMM YYYY') }}
+                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(6, 'day').format('DD MMM YYYY') }}
                         </div>
                         <Link :href="getNextWeekUrl()" class="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition-colors" title="Minggu Berikutnya">
                             <ChevronRight class="w-4 h-4" />
@@ -184,8 +198,8 @@ const saveSchedule = () => {
                 </div>
             </div>
 
-            <!-- 5-Day Weekly Columns (Senin - Jumat) -->
-            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            <!-- 7-Day Weekly Columns (Senin - Minggu) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3.5">
                 <div 
                     v-for="day in weekDates" 
                     :key="day.date" 
@@ -194,7 +208,7 @@ const saveSchedule = () => {
                     <!-- Day Column Header -->
                     <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
                         <div>
-                            <h3 class="font-bold text-gray-900 capitalize text-sm">{{ day.day_name }}</h3>
+                            <h3 class="font-bold text-gray-900 capitalize text-sm">{{ formatDayName(day.day_name) }}</h3>
                             <p class="text-[11px] font-medium text-gray-500">{{ dayjs(day.date).format('DD MMMM') }}</p>
                         </div>
                         

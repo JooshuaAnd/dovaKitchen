@@ -19,13 +19,14 @@ class KitchenReportController extends Controller
         $dateParam = $request->query('date', Carbon::now('Asia/Jakarta')->toDateString());
         // Menentukan hari Senin dari tanggal tersebut sebagai hari pertama dalam minggu
         $startOfWeek = Carbon::parse($dateParam, 'Asia/Jakarta')->startOfWeek();
-        // Menentukan hari Jumat dengan cara menambah 4 hari dari hari Senin
-        $endOfWeek = $startOfWeek->copy()->addDays(4);
+        // Menentukan hari Minggu dengan cara menambah 6 hari dari hari Senin
+        $endOfWeek = $startOfWeek->copy()->addDays(6);
 
         // 2. MENGAMBIL JADWAL MENU MINGGUAN DARI DATABASE
-        // Mengambil data jadwal harian beserta relasi menu-nya dari hari Senin hingga Jumat
+        // Mengambil data jadwal harian beserta relasi menu-nya dari hari Senin hingga Minggu
         $dailyMenus = DailyMenu::with('menu')
-            ->whereBetween('service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            ->whereDate('service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('service_date', '<=', $endOfWeek->toDateString())
             ->get();
 
         // 3. MENGHITUNG TOTAL PORSI YANG DIPESAN OLEH PELANGGAN (RINGKASAN)
@@ -33,8 +34,9 @@ class KitchenReportController extends Controller
         $report = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             // Hanya ambil pesanan yang status pembayarannya sudah 'paid' (lunas)
             ->where('orders.payment_status', 'paid')
-            // Batasi hanya untuk pesanan di minggu yang sedang aktif (Senin - Jumat)
-            ->whereBetween('order_items.service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            // Batasi hanya untuk pesanan di minggu yang sedang aktif (Senin - Minggu)
+            ->whereDate('order_items.service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('order_items.service_date', '<=', $endOfWeek->toDateString())
             ->select(
                 'order_items.service_date',
                 'order_items.menu_id',
@@ -59,13 +61,14 @@ class KitchenReportController extends Controller
             ->whereHas('order', function ($query) {
                 $query->where('payment_status', 'paid');
             })
-            ->whereBetween('service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            ->whereDate('service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('service_date', '<=', $endOfWeek->toDateString())
             ->get();
 
         // 5. MENYUSUN DATA UNTUK DITAMPILKAN DI TAMPILAN (VIEW)
         $weekDates = [];
-        // Looping sebanyak 5 kali untuk hari Senin (0) sampai Jumat (4)
-        for ($i = 0; $i < 5; $i++) {
+        // Looping sebanyak 7 kali untuk hari Senin (0) sampai Minggu (6)
+        for ($i = 0; $i < 7; $i++) {
             // Menentukan tanggal spesifik untuk hari ke-$i
             $date = $startOfWeek->copy()->addDays($i);
             $dateString = $date->toDateString();

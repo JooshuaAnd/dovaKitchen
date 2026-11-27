@@ -605,12 +605,13 @@ const confirmVerifyOrder = (order) => {
                                         <button 
                                             v-if="order.payment_status === 'awaiting_verification'"
                                             @click="approveOrder(order)" 
+                                            :disabled="form.processing"
                                             type="button"
-                                            class="inline-flex items-center px-2.5 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer" 
+                                            class="inline-flex items-center px-2.5 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" 
                                             title="Setujui Pesanan"
                                         >
                                             <CheckCircle2 class="w-3.5 h-3.5 mr-1 text-emerald-400" />
-                                            Setujui
+                                            <span>{{ form.processing ? 'Memproses...' : 'Setujui' }}</span>
                                         </button>
 
                                         <!-- Detail Button -->
@@ -914,11 +915,12 @@ const confirmVerifyOrder = (order) => {
                                 <button 
                                     v-if="selectedOrder.payment_status === 'awaiting_verification'"
                                     @click="handleApproveFromModal"
+                                    :disabled="form.processing"
                                     type="button"
-                                    class="px-4 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs sm:text-sm font-bold shadow-2xs transition-all flex items-center cursor-pointer"
+                                    class="px-4 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs sm:text-sm font-bold shadow-2xs transition-all flex items-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <CheckCircle2 class="w-4 h-4 mr-1.5 text-emerald-400" />
-                                    Setujui Pesanan Ini
+                                    <span>{{ form.processing ? 'Memproses...' : 'Setujui Pesanan Ini' }}</span>
                                 </button>
                             </div>
                         </div>

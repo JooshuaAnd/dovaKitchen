@@ -19,20 +19,21 @@ class WeeklyManagementController extends Controller
         
         // Menentukan hari Senin (awal minggu) dari tanggal yang didapat
         $startOfWeek = Carbon::parse($dateParam, 'Asia/Jakarta')->startOfWeek(); 
-        // Menentukan hari Jumat (akhir minggu) dengan menambahkan 4 hari ke hari Senin
-        $endOfWeek = $startOfWeek->copy()->addDays(4); 
+        // Menentukan hari Minggu (akhir minggu) dengan menambahkan 6 hari ke hari Senin
+        $endOfWeek = $startOfWeek->copy()->addDays(6); 
 
-        // Mengambil data jadwal harian beserta relasi menu-nya dari hari Senin hingga Jumat
+        // Mengambil data jadwal harian beserta relasi menu-nya dari hari Senin hingga Minggu
         $dailyMenus = DailyMenu::with('menu')
-            ->whereBetween('service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            ->whereDate('service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('service_date', '<=', $endOfWeek->toDateString())
             ->get();
 
         // Mengambil semua menu yang statusnya aktif ('is_active' = true) untuk ditampilkan sebagai pilihan jadwal
         $availableMenus = Menu::where('is_active', true)->orderBy('name')->get();
 
         $weekDates = [];
-        // Looping 5 kali (untuk hari Senin sampai Jumat)
-        for ($i = 0; $i < 5; $i++) {
+        // Looping 7 kali (untuk hari Senin sampai Minggu)
+        for ($i = 0; $i < 7; $i++) {
             // Menghitung tanggal yang spesifik untuk hari ke-$i
             $date = $startOfWeek->copy()->addDays($i);
             
