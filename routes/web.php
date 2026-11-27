@@ -26,13 +26,14 @@ Route::get('/order/start', [CustomerAccessController::class, 'start'])->name('cu
 Route::get('/order/access/register', [CustomerAccessController::class, 'registerForm'])->name('customer-access.register.form');
 Route::post('/order/access/register', [CustomerAccessController::class, 'register'])->name('customer-access.register');
 Route::post('/order/access', [CustomerAccessController::class, 'identify'])->name('customer-access.identify');
+Route::get('/access/magic-login', [CustomerAccessController::class, 'magicLogin'])->name('customer-access.magic-login');
 
 // Admin auth route. Customer registration uses the WhatsApp access link above.
 Route::get('/login', function () { return Inertia::render('Auth/Login'); })->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::redirect('/register', '/order/start')->name('register');
 
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Customer Routes (Protected)
 Route::middleware(['auth'])->group(function () {
@@ -57,13 +58,22 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/orders/{order}', function (\Illuminate\Http\Request $request, \App\Models\Order $order) {
         abort_unless($order->user_id === $request->user()->id, 403);
 
+        $now = now('Asia/Jakarta');
+        $user = $request->user();
+
+        $dob = $user->date_of_birth ? \Carbon\Carbon::parse($user->date_of_birth, 'Asia/Jakarta') : null;
+        $isBirthday = $dob && ($dob->month === $now->month && $dob->day === $now->day);
+        $canUseBirthdayReward = $isBirthday && ($user->birthday_reward_claimed_year !== $now->year);
+
         return Inertia::render('Customer/Checkout/Payment', [
-            'order' => $order,
-            'vouchers' => $request->user()->vouchers()
+            'order' => $order->load('orderItems.menu'),
+            'customerEmail' => $user->email,
+            'vouchers' => $user->vouchers()
                 ->where('is_used', false)
-                ->where('valid_until', '>=', now('Asia/Jakarta'))
+                ->where('valid_until', '>=', $now)
                 ->orderBy('valid_until')
                 ->get(),
+            'canUseBirthdayReward' => $canUseBirthdayReward,
         ]);
     })->name('orders.show');
 
@@ -96,8 +106,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'is_admin'])->group(
     Route::post('/users/{user}/vouchers/{voucherTemplate}', [\App\Http\Controllers\Admin\VoucherController::class, 'assignTemplate'])->name('users.vouchers.assign');
     Route::get('/vouchers', [\App\Http\Controllers\Admin\VoucherController::class, 'index'])->name('vouchers.index');
     Route::post('/vouchers', [\App\Http\Controllers\Admin\VoucherController::class, 'storeSegment'])->name('vouchers.store');
+    Route::put('/vouchers/criteria/{criterion}', [\App\Http\Controllers\Admin\VoucherController::class, 'updateCriteria'])->name('vouchers.criteria.update');
     Route::delete('/vouchers/{voucher}', [\App\Http\Controllers\Admin\VoucherController::class, 'destroy'])->name('vouchers.destroy');
     Route::delete('/voucher-templates/{voucherTemplate}', [\App\Http\Controllers\Admin\VoucherController::class, 'destroyTemplate'])->name('voucher-templates.destroy');
+
+    // Kampanye CRM & Pesan Segmen
+    Route::get('/crm-campaigns', [\App\Http\Controllers\Admin\CrmCampaignController::class, 'index'])->name('crm-campaigns.index');
+    Route::put('/crm-campaigns/{id}', [\App\Http\Controllers\Admin\CrmCampaignController::class, 'update'])->name('crm-campaigns.update');
+    Route::post('/crm-campaigns/{id}/broadcast', [\App\Http\Controllers\Admin\CrmCampaignController::class, 'broadcast'])->name('crm-campaigns.broadcast');
+    Route::post('/crm-campaigns/broadcast-all', [\App\Http\Controllers\Admin\CrmCampaignController::class, 'broadcastAll'])->name('crm-campaigns.broadcast-all');
+    Route::post('/crm-campaigns/{id}/attach-voucher', [\App\Http\Controllers\Admin\CrmCampaignController::class, 'attachVoucher'])->name('crm-campaigns.attach-voucher');
+    Route::post('/crm-campaigns/{voucherTemplate}/detach-voucher', [\App\Http\Controllers\Admin\CrmCampaignController::class, 'detachVoucher'])->name('crm-campaigns.detach-voucher');
+    Route::post('/crm-campaigns/{id}/send-user/{user}', [\App\Http\Controllers\Admin\CrmCampaignController::class, 'sendToUser'])->name('crm-campaigns.send-user');
 
     // Orders Verification
     Route::get('/orders', [OrderVerificationController::class, 'index'])->name('orders.index');

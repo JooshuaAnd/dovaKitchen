@@ -69,16 +69,39 @@ class CheckoutController extends Controller
                 $subtotalAmount += $subtotal;
             }
 
-            // 4. PENGECEKAN VOUCHER CRM & KADO ULANG TAHUN
+            // 4. PENGECEKAN VOUCHER CRM & KADO ULANG TAHUN (1 Voucher per Transaksi)
             $discountAmount = 0;
             $discountType = null;
             $appliedVoucher = null;
-            $applyDiscountsAtCheckout = false;
 
-            // Pengecekan Voucher Personal CRM jika ada kode voucher yang dikirim
-            $voucherCode = $request->input('voucher_code');
-            if ($applyDiscountsAtCheckout && $voucherCode) {
-                $voucher = \App\Models\Voucher::where('code', strtoupper(trim($voucherCode)))
+            $voucherCode = strtoupper(trim((string) $request->input('voucher_code', '')));
+            $hasClaimedInSession = session()->get('claimed_birthday_voucher', false);
+
+            // 4a. Pengecekan Kado Ulang Tahun jika dipilih atau diklaim di sesi
+            if ($voucherCode === 'KADO-ULTAH' || ($hasClaimedInSession && empty($voucherCode))) {
+                $isBirthday = false;
+                if ($user->date_of_birth) {
+                    $dob = \Carbon\Carbon::parse($user->date_of_birth, 'Asia/Jakarta');
+                    $isBirthday = ($dob->month === $now->month && $dob->day === $now->day);
+                }
+
+                $hasNotUsedThisYear = ($user->birthday_reward_claimed_year !== $now->year);
+
+                if ($isBirthday && $hasNotUsedThisYear && $subtotalAmount >= 50000) {
+                    $discountAmount = round($subtotalAmount * 0.20);
+                    $discountType = 'Kado Ulang Tahun (Diskon 20%)';
+
+                    // Tandai langsung bahwa kado ultah sudah dipakai tahun ini agar langsung hangus
+                    $user->update([
+                        'birthday_reward_claimed_year' => $now->year
+                    ]);
+                    session()->forget('claimed_birthday_voucher');
+                }
+            }
+
+            // 4b. Pengecekan Voucher Personal / RFM jika belum terpakai kado ultah
+            if ($discountAmount === 0 && !empty($voucherCode) && $voucherCode !== 'KADO-ULTAH') {
+                $voucher = \App\Models\Voucher::where('code', $voucherCode)
                     ->where('user_id', $user->id)
                     ->where('is_used', false)
                     ->where('valid_until', '>=', $now)
@@ -92,53 +115,6 @@ class CheckoutController extends Controller
                         $discountAmount = min($subtotalAmount, (float) $voucher->discount_value);
                     }
                     $discountType = "Voucher Diskon ({$voucher->code})";
-                }
-            }
-
-            // Jika tidak menggunakan voucher personal, cek apakah kado ultah aktif
-            if ($applyDiscountsAtCheckout && !$appliedVoucher) {
-                $isBirthday = false;
-
-                // Memastikan apakah hari ini adalah hari ulang tahun kustomer
-                if ($user->date_of_birth) {
-                    $dob = \Carbon\Carbon::parse($user->date_of_birth, 'Asia/Jakarta');
-                    $isBirthday = ($dob->month === $now->month && $dob->day === $now->day);
-                }
-
-                // Memeriksa status klaim diskon dari Session
-                $hasClaimedInSession = session()->get('claimed_birthday_voucher', false);
-                // Memastikan pengguna belum pernah menggunakan kado diskon di tahun yang sama
-                $hasNotUsedThisYear = ($user->birthday_reward_claimed_year !== $now->year);
-
-                // Jika semua syarat terpenuhi (Hari ini ultah + Sudah klik klaim diskon + Belum dipakai + Total belanja >= 50rb)
-                if ($isBirthday && $hasClaimedInSession && $hasNotUsedThisYear && $subtotalAmount >= 50000) {
-                    // Menghitung besaran diskon yaitu 20% dari Subtotal
-                    $discountAmount = round($subtotalAmount * 0.20);
-                    $discountType = 'Kado Ulang Tahun (Diskon 20%)';
-
-                    // Mencatat di profil pengguna bahwa ia sudah menggunakan kado ulang tahunnya untuk tahun ini
-                    $user->update([
-                        'birthday_reward_claimed_year' => $now->year
-                    ]);
-                    
-                    // Menghapus data klaim diskon dari Session karena sudah terpakai
-                    session()->forget('claimed_birthday_voucher');
-                }
-            }
-
-            // Jika belum ada diskon yang terpakai, terapkan diskon otomatis berdasarkan segmen RFM pelanggan
-            if ($applyDiscountsAtCheckout && $discountAmount === 0) {
-                $rfmService = app(\App\Services\RfmService::class);
-                $rfmData = $rfmService->analyzeSingleUser($user, $now);
-                $preset = $rfmData['voucher_preset'] ?? null;
-
-                if ($preset && $subtotalAmount >= ($preset['min_purchase'] ?? 0)) {
-                    if (($preset['discount_type'] ?? '') === 'percentage') {
-                        $discountAmount = round($subtotalAmount * (($preset['discount_value'] ?? 0) / 100));
-                    } else {
-                        $discountAmount = min($subtotalAmount, (float) ($preset['discount_value'] ?? 0));
-                    }
-                    $discountType = "Diskon Otomatis Segmen ({$rfmData['segment']})";
                 }
             }
 
@@ -172,7 +148,14 @@ class CheckoutController extends Controller
                 $order->orderItems()->create($itemData);
             }
 
-            // 7. MENGALIHKAN PENGGUNA KE HALAMAN DETAIL PESANAN UNTUK PEMBAYARAN
+            // 7. MENGALIHKAN PENGGUNA (POP UP MODAL ATAU HALAMAN DETAIL PESANAN)
+            if ($request->boolean('in_modal')) {
+                return redirect()->route('catalog')->with([
+                    'payment_order_id' => $order->id,
+                    'success' => 'Pesanan berhasil dibuat. Silakan transfer dan unggah bukti pembayaran.'
+                ]);
+            }
+
             return redirect()->route('orders.show', $order->id)->with('success', 'Order created successfully.');
         });
     }
@@ -187,13 +170,40 @@ class CheckoutController extends Controller
         return DB::transaction(function () use ($validated, $request, $order) {
             $order = Order::lockForUpdate()->findOrFail($order->id);
             if ($order->discount_amount > 0) {
-                return back()->withErrors(['voucher_code' => 'Voucher sudah digunakan untuk pesanan ini.']);
+                return back()->withErrors(['voucher_code' => 'Hanya 1 voucher yang dapat digunakan dalam 1 kali transaksi. Pesanan ini sudah memiliki diskon.']);
             }
 
-            $voucher = \App\Models\Voucher::where('code', strtoupper(trim($validated['voucher_code'])))
+            $now = now('Asia/Jakarta');
+            $code = strtoupper(trim($validated['voucher_code']));
+
+            // Pengecekan Kado Ulang Tahun
+            if ($code === 'KADO-ULTAH') {
+                $user = $request->user();
+                $dob = $user->date_of_birth ? \Carbon\Carbon::parse($user->date_of_birth, 'Asia/Jakarta') : null;
+                $isBirthday = $dob && ($dob->month === $now->month && $dob->day === $now->day);
+                $hasNotUsedThisYear = ($user->birthday_reward_claimed_year !== $now->year);
+
+                if (!$isBirthday || !$hasNotUsedThisYear || $order->subtotal_amount < 50000) {
+                    return back()->withErrors(['voucher_code' => 'Kado ulang tahun tidak valid, sudah pernah digunakan tahun ini, atau belum memenuhi minimal belanja Rp 50.000.']);
+                }
+
+                $discountAmount = round($order->subtotal_amount * 0.20);
+                $order->update([
+                    'discount_amount' => $discountAmount,
+                    'discount_type' => 'Kado Ulang Tahun (Diskon 20%)',
+                    'total_amount' => max(0, $order->subtotal_amount - $discountAmount),
+                ]);
+
+                $user->update(['birthday_reward_claimed_year' => $now->year]);
+                session()->forget('claimed_birthday_voucher');
+
+                return back()->with('success', 'Kado diskon ulang tahun 20% berhasil digunakan!');
+            }
+
+            $voucher = \App\Models\Voucher::where('code', $code)
                 ->where('user_id', $request->user()->id)
                 ->where('is_used', false)
-                ->where('valid_until', '>=', now('Asia/Jakarta'))
+                ->where('valid_until', '>=', $now)
                 ->lockForUpdate()
                 ->first();
 
@@ -208,9 +218,9 @@ class CheckoutController extends Controller
             $order->update([
                 'discount_amount' => $discountAmount,
                 'discount_type' => "Voucher Diskon ({$voucher->code})",
-                'total_amount' => $order->subtotal_amount - $discountAmount,
+                'total_amount' => max(0, $order->subtotal_amount - $discountAmount),
             ]);
-            $voucher->update(['is_used' => true, 'used_at' => now('Asia/Jakarta'), 'used_in_order_id' => $order->id]);
+            $voucher->update(['is_used' => true, 'used_at' => $now, 'used_in_order_id' => $order->id]);
 
             return back()->with('success', 'Voucher berhasil digunakan.');
         });

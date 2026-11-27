@@ -68,4 +68,23 @@ class AdminLoginTest extends TestCase
             'email' => 'Akun ini tidak memiliki akses administrator.',
         ]);
     }
+
+    public function test_user_can_logout_via_post_and_get(): void
+    {
+        $user = User::create([
+            'name' => 'User Test',
+            'email' => 'logout-test@example.com',
+            'password' => bcrypt('password123'),
+        ]);
+
+        // Logout via POST
+        $postResponse = $this->actingAs($user)->post(route('logout'));
+        $this->assertGuest();
+        $postResponse->assertRedirect(route('home'));
+
+        // Logout via GET
+        $getResponse = $this->actingAs($user)->get(route('logout'));
+        $this->assertGuest();
+        $getResponse->assertRedirect(route('home'));
+    }
 }

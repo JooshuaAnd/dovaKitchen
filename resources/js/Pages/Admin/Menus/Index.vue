@@ -215,6 +215,9 @@ const confirmDeleteMenu = (menu) => {
                                 <th scope="col" class="px-6 py-3.5 text-left text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                                     Bahan Baku / Pantangan
                                 </th>
+                                <th scope="col" class="px-6 py-3.5 text-left text-[11px] font-bold text-gray-600 uppercase tracking-wider">
+                                    Total Pembelian
+                                </th>
                                 <th scope="col" class="px-6 py-3.5 text-right text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                                     Aksi
                                 </th>
@@ -278,6 +281,19 @@ const confirmDeleteMenu = (menu) => {
                                     </div>
                                 </td>
 
+                                <!-- Total Pembelian -->
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex flex-col">
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-bold" :class="Number(menu.orders_count) > 0 ? 'text-gray-900' : 'text-gray-400'">
+                                            <span class="w-1.5 h-1.5 rounded-full" :class="Number(menu.orders_count) > 0 ? 'bg-emerald-500' : 'bg-gray-300'"></span>
+                                            {{ Number(menu.orders_count || 0) }}x dibeli
+                                        </span>
+                                        <span class="text-[11px] text-gray-500 font-medium ml-3">
+                                            {{ Number(menu.total_portions || 0) }} porsi terjual
+                                        </span>
+                                    </div>
+                                </td>
+
                                 <!-- Actions -->
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="flex items-center justify-end space-x-2">
@@ -304,7 +320,7 @@ const confirmDeleteMenu = (menu) => {
 
                             <!-- Empty State -->
                             <tr v-if="filteredMenus.length === 0">
-                                <td colspan="4" class="px-6 py-12 text-center">
+                                <td colspan="5" class="px-6 py-12 text-center">
                                     <div class="flex flex-col items-center justify-center">
                                         <Utensils class="w-10 h-10 text-gray-300 mb-2" />
                                         <p class="text-sm font-bold text-gray-700">Tidak ada menu ditemukan</p>

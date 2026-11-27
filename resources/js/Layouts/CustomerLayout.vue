@@ -1,14 +1,26 @@
 <script setup>
 import { ref } from 'vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { ChefHat, LayoutDashboard, Clock, User, LogOut, Menu as MenuIcon, X } from 'lucide-vue-next';
 
 const isMobileMenuOpen = ref(false);
 
-const logoutForm = useForm({});
-
 const logout = () => {
-    logoutForm.post(route('logout'));
+    isMobileMenuOpen.value = false;
+    try {
+        localStorage.removeItem('dova_kitchen_cart_v1');
+        localStorage.removeItem('dova_kitchen_voucher_v1');
+        localStorage.removeItem('dova_last_cleared_order_id');
+    } catch {}
+
+    router.post(route('logout'), {}, {
+        onFinish: () => {
+            window.location.href = '/';
+        },
+        onError: () => {
+            window.location.href = '/logout';
+        }
+    });
 };
 
 const navItems = [
@@ -19,7 +31,7 @@ const navItems = [
 </script>
 
 <template>
-    <div class="min-h-screen bg-gray-50 flex">
+    <div class="min-h-screen bg-gray-50 flex w-full max-w-full overflow-x-hidden">
         <!-- Sidebar for Desktop -->
         <aside class="hidden lg:flex flex-col w-64 bg-white border-r border-gray-100 fixed inset-y-0 z-40">
             <div class="flex items-center justify-center h-20 border-b border-gray-100 px-6">
@@ -116,7 +128,7 @@ const navItems = [
         </div>
 
         <!-- Main Content -->
-        <main class="flex-1 lg:ml-64 pt-16 lg:pt-0 min-h-screen">
+        <main class="flex-1 lg:ml-64 pt-16 lg:pt-0 min-h-screen w-full max-w-full overflow-x-hidden">
             <slot />
         </main>
     </div>

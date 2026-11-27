@@ -37,7 +37,7 @@ class UserController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $analysisDate = request('date') ? Carbon::parse(request('date')) : Carbon::now('Asia/Jakarta');
+        $analysisDate = request('date') ? Carbon::parse(request('date'))->endOfDay() : Carbon::now('Asia/Jakarta');
 
         // Pendelegasian perhitungan RFM, scoring, segmentasi, dan agregasi KPI ke RfmService
         $analysisResult = $this->rfmService->analyzeUsers($users, $analysisDate);
@@ -64,7 +64,7 @@ class UserController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $analysisDate = $request->query('date') ? Carbon::parse($request->query('date')) : Carbon::now('Asia/Jakarta');
+        $analysisDate = $request->query('date') ? Carbon::parse($request->query('date'))->endOfDay() : Carbon::now('Asia/Jakarta');
         $analysisResult = $this->rfmService->analyzeUsers($users, $analysisDate);
 
         $filename = 'rekapan_pelanggan_rfm_' . $analysisDate->format('Ymd_His') . '.csv';

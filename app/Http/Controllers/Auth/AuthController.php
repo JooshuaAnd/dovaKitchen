@@ -61,6 +61,6 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         // Mengembalikan pengguna ke halaman utama (Landing Page)
-        return redirect('/');
+        return redirect()->route('home');
     }
 }

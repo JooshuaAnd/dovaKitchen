@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Jobs\SendCrmSegmentCampaignJob;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class RfmService
 {
@@ -203,13 +205,19 @@ class RfmService
         }
 
         $allOrders = collect($orders);
+        if ($analysisDate) {
+            $allOrders = $allOrders->filter(function ($order) use ($analysisDate) {
+                $orderDate = is_array($order) ? ($order['created_at'] ?? null) : ($order->created_at ?? null);
+                return $orderDate ? Carbon::parse($orderDate)->lte($analysisDate) : true;
+            });
+        }
 
         $createdAt = is_array($user) ? ($user['created_at'] ?? null) : ($user->created_at ?? null);
         $accountAgeDays = $createdAt
             ? max(0, (int) Carbon::parse($createdAt)->diffInDays($analysisDate))
             : null;
 
-        // Valid orders strictly have payment_status === 'paid'
+        // Valid orders strictly have payment_status === 'paid' and created on or before analysisDate
         $paidOrders = $allOrders->filter(function ($order) {
             $status = is_array($order) ? ($order['payment_status'] ?? null) : ($order->payment_status ?? null);
             return $status === 'paid';
@@ -449,7 +457,32 @@ class RfmService
     }
 
     /**
+     * Ambil pemetaan kriteria perilaku segmen RFM yang dikonfigurasi admin dari database.
+     */
+    public function getCriteriaMap(): array
+    {
+        try {
+            $rows = \App\Models\RfmSegmentCriterion::all();
+            if ($rows->isNotEmpty()) {
+                return $rows->keyBy('segment_name')->toArray();
+            }
+        } catch (\Throwable) {
+        }
+
+        // Nilai fallback pengaman jika tabel database belum termigrasi
+        return [
+            'Pelanggan Baru' => ['account_age_days' => 14],
+            'Belum Pernah Belanja' => ['account_age_days' => 14],
+            'Tidak Aktif' => ['inactive_days' => 30],
+            'Pelanggan Loyal' => ['inactive_days' => 30, 'min_frequency' => 3],
+            'Big Spender' => ['inactive_days' => 30, 'min_monetary' => 150000],
+            'Pembeli Reguler' => ['inactive_days' => 30],
+        ];
+    }
+
+    /**
      * Determine the six business segments in priority order using RFM metrics.
+     * Menggunakan ambang batas kriteria yang dapat dikonfigurasi Admin dari database.
      */
     public function determineSegment(?int $r, ?int $f, ?int $m, array $context = []): array
     {
@@ -459,47 +492,90 @@ class RfmService
         $recencyDays = $context['recency_days'] ?? null;
         $averageOrder = $context['monetary_avg_order'] ?? null;
 
-        // 1. Pelanggan Baru: Usia akun <= 14 hari DAN transaksi <= 1x
-        if ($accountAgeDays !== null && $accountAgeDays <= 14 && ($frequency === null || $frequency <= 1)) {
+        $criteria = $this->getCriteriaMap();
+
+        $maxAccountAgeNew = (int) ($criteria['Pelanggan Baru']['account_age_days'] ?? 14);
+        $maxInactiveDays = (int) ($criteria['Tidak Aktif']['inactive_days'] ?? 30);
+        $minLoyalFrequency = (int) ($criteria['Pelanggan Loyal']['min_frequency'] ?? 3);
+        $minBigSpenderMonetary = (float) ($criteria['Big Spender']['min_monetary'] ?? 150000);
+
+        // 1. Pelanggan Baru: Usia akun <= batas admin DAN belum ada transaksi valid (0 order)
+        if ($accountAgeDays !== null && $accountAgeDays <= $maxAccountAgeNew && (!$hasValidOrders || $frequency === null || $frequency === 0)) {
             return $this->segmentDefinition('Pelanggan Baru');
         }
 
-        // 2. Belum Belanja: Tanpa transaksi valid (dan usia akun > 14 hari)
+        // 2. Belum Belanja: Tanpa transaksi valid (dan usia akun > batas akun baru)
         if (!$hasValidOrders || $frequency === null || $frequency === 0 || ($r === null && $f === null && $m === null)) {
             return $this->segmentDefinition('Belum Pernah Belanja');
         }
 
-        // 3. Tidak Aktif: Tidak ada transaksi dalam > 30 hari (atau skor R <= 2)
-        $isInactive = $recencyDays !== null ? $recencyDays > 30 : ($r !== null && $r <= 2);
+        // 3. Tidak Aktif: Tidak ada transaksi dalam > batas tidak aktif (atau skor R <= 2)
+        $isInactive = $recencyDays !== null ? $recencyDays > $maxInactiveDays : ($r !== null && $r <= 2);
         if ($isInactive) {
             return $this->segmentDefinition('Tidak Aktif');
         }
 
-        // 4. Pelanggan Loyal: Aktif (<= 30 hari) DAN total frekuensi order >= 3
-        $isLoyal = $frequency !== null ? $frequency >= 3 : ($f !== null && $f >= 3);
+        // 4. Pelanggan Loyal: Aktif (<= batas tidak aktif) DAN total frekuensi order >= batas loyal admin
+        $isLoyal = $frequency !== null ? $frequency >= $minLoyalFrequency : ($f !== null && $f >= 3);
         if ($isLoyal) {
             return $this->segmentDefinition('Pelanggan Loyal');
         }
 
-        // 5. Big Spender: Aktif (<= 30 hari) DAN rata-rata belanja >= Rp 150.000 (atau skor M >= 3)
-        $isBigSpender = $averageOrder !== null ? $averageOrder >= 150000 : ($m !== null && $m >= 3);
+        // 5. Big Spender: Aktif (<= batas tidak aktif) DAN rata-rata belanja >= batas nominal admin (atau skor M >= 3)
+        $isBigSpender = $averageOrder !== null ? $averageOrder >= $minBigSpenderMonetary : ($m !== null && $m >= 3);
         if ($isBigSpender) {
             return $this->segmentDefinition('Big Spender');
         }
 
-        // 6. Pembeli Reguler: Aktif (<= 30 hari), belanja standar 1-2x
+        // 6. Pembeli Reguler: Aktif (<= batas tidak aktif), belanja standar
         return $this->segmentDefinition('Pembeli Reguler');
     }
 
     private function segmentDefinition(string $segment): array
     {
-        return match ($segment) {
+        $criteria = $this->getCriteriaMap();
+        $dbCriterion = $criteria[$segment] ?? null;
+
+        $pattern = $dbCriterion['behavior_label'] ?? match ($segment) {
+            'Pelanggan Baru' => 'Usia akun ≤ 14 hari, transaksi ≤ 1x',
+            'Belum Pernah Belanja' => 'Akun > 14 hari tanpa transaksi',
+            'Tidak Aktif' => 'Tidak ada transaksi > 30 hari',
+            'Pelanggan Loyal' => 'Aktif (≤ 30 hari), transaksi ≥ 3x',
+            'Big Spender' => 'Aktif (≤ 30 hari), rata-rata belanja ≥ Rp 150.000',
+            default => 'Aktif (≤ 30 hari), belanja 1–2x standar',
+        };
+
+        $description = $dbCriterion['description'] ?? match ($segment) {
+            'Pelanggan Baru' => 'Akun baru yang masih berada dalam masa pengenalan katering (≤ 14 hari).',
+            'Belum Pernah Belanja' => 'Akun berusia lebih dari 14 hari yang belum pernah memiliki transaksi lunas.',
+            'Tidak Aktif' => 'Pelanggan yang pernah bertransaksi tetapi tidak membeli lagi selama lebih dari 30 hari.',
+            'Pelanggan Loyal' => 'Pelanggan aktif yang setia dengan frekuensi pembelian minimal 3 transaksi.',
+            'Big Spender' => 'Pelanggan aktif dengan rata-rata nilai transaksi tinggi (≥ Rp 150.000).',
+            default => 'Pelanggan aktif yang berbelanja 1–2 kali dengan nilai standar.',
+        };
+
+        $recommendation = $dbCriterion['crm_recommendation'] ?? match ($segment) {
+            'Pelanggan Baru' => 'Dorong transaksi berulang dengan perkenalan menu mingguan dan voucher sambutan.',
+            'Belum Pernah Belanja' => 'Tawarkan voucher transaksi pertama untuk mendorong konversi menjadi pembeli.',
+            'Tidak Aktif' => 'Lakukan reaktivasi melalui pengingat menu favorit dan voucher kembali belanja.',
+            'Pelanggan Loyal' => 'Pertahankan loyalitas dengan apresiasi, paket langganan, dan menu eksklusif.',
+            'Big Spender' => 'Dorong pembelian berulang dengan penawaran menu porsi besar dan paket bernilai tinggi.',
+            default => 'Dorong pembelian berikutnya dengan rekomendasi menu mingguan dan promo ringan.',
+        };
+
+        $badgeColor = $dbCriterion['badge_color'] ?? match ($segment) {
+            'Tidak Aktif' => 'red',
+            'Pelanggan Loyal', 'Big Spender' => 'black',
+            default => 'gray',
+        };
+
+        $definition = match ($segment) {
             'Pelanggan Baru' => [
                 'segment' => $segment,
-                'pattern' => 'Usia akun ≤ 14 hari, transaksi ≤ 1x',
-                'segment_description' => 'Akun baru yang masih berada dalam masa pengenalan katering (≤ 14 hari).',
-                'crm_recommendation' => 'Dorong transaksi berulang dengan perkenalan menu mingguan dan voucher sambutan.',
-                'badge_color' => 'gray',
+                'pattern' => $pattern,
+                'segment_description' => $description,
+                'crm_recommendation' => $recommendation,
+                'badge_color' => $badgeColor,
                 'voucher_preset' => [
                     'code_prefix' => 'WELCOME',
                     'title' => 'Diskon Sambutan Pelanggan Baru',
@@ -513,10 +589,10 @@ class RfmService
             ],
             'Belum Pernah Belanja' => [
                 'segment' => $segment,
-                'pattern' => 'Akun > 14 hari tanpa transaksi',
-                'segment_description' => 'Akun berusia lebih dari 14 hari yang belum pernah memiliki transaksi lunas.',
-                'crm_recommendation' => 'Tawarkan voucher transaksi pertama untuk mendorong konversi menjadi pembeli.',
-                'badge_color' => 'gray',
+                'pattern' => $pattern,
+                'segment_description' => $description,
+                'crm_recommendation' => $recommendation,
+                'badge_color' => $badgeColor,
                 'voucher_preset' => [
                     'code_prefix' => 'PERDANA',
                     'title' => 'Voucher Pesanan Perdana',
@@ -530,10 +606,10 @@ class RfmService
             ],
             'Pelanggan Loyal' => [
                 'segment' => $segment,
-                'pattern' => 'Aktif (≤ 30 hari), transaksi ≥ 3x',
-                'segment_description' => 'Pelanggan aktif yang setia dengan frekuensi pembelian minimal 3 transaksi.',
-                'crm_recommendation' => 'Pertahankan loyalitas dengan apresiasi, paket langganan, dan menu eksklusif.',
-                'badge_color' => 'black',
+                'pattern' => $pattern,
+                'segment_description' => $description,
+                'crm_recommendation' => $recommendation,
+                'badge_color' => $badgeColor,
                 'voucher_preset' => [
                     'code_prefix' => 'LOYAL',
                     'title' => 'Voucher Apresiasi Pelanggan Loyal',
@@ -547,10 +623,10 @@ class RfmService
             ],
             'Big Spender' => [
                 'segment' => $segment,
-                'pattern' => 'Aktif (≤ 30 hari), rata-rata belanja ≥ Rp 150.000',
-                'segment_description' => 'Pelanggan aktif dengan rata-rata nilai transaksi tinggi (≥ Rp 150.000).',
-                'crm_recommendation' => 'Dorong pembelian berulang dengan penawaran menu porsi besar dan paket bernilai tinggi.',
-                'badge_color' => 'black',
+                'pattern' => $pattern,
+                'segment_description' => $description,
+                'crm_recommendation' => $recommendation,
+                'badge_color' => $badgeColor,
                 'voucher_preset' => [
                     'code_prefix' => 'SPEND',
                     'title' => 'Voucher Pelanggan Big Spender',
@@ -564,10 +640,10 @@ class RfmService
             ],
             'Pembeli Reguler' => [
                 'segment' => $segment,
-                'pattern' => 'Aktif (≤ 30 hari), belanja 1–2x standar',
-                'segment_description' => 'Pelanggan aktif yang berbelanja 1–2 kali dengan nilai standar.',
-                'crm_recommendation' => 'Dorong pembelian berikutnya dengan rekomendasi menu mingguan dan promo ringan.',
-                'badge_color' => 'gray',
+                'pattern' => $pattern,
+                'segment_description' => $description,
+                'crm_recommendation' => $recommendation,
+                'badge_color' => $badgeColor,
                 'voucher_preset' => [
                     'code_prefix' => 'REGULER',
                     'title' => 'Voucher Pembeli Reguler',
@@ -581,10 +657,10 @@ class RfmService
             ],
             'Tidak Aktif' => [
                 'segment' => $segment,
-                'pattern' => 'Tidak ada transaksi > 30 hari',
-                'segment_description' => 'Pelanggan yang pernah bertransaksi tetapi tidak membeli lagi selama lebih dari 30 hari.',
-                'crm_recommendation' => 'Lakukan reaktivasi melalui pengingat menu favorit dan voucher kembali belanja.',
-                'badge_color' => 'red',
+                'pattern' => $pattern,
+                'segment_description' => $description,
+                'crm_recommendation' => $recommendation,
+                'badge_color' => $badgeColor,
                 'voucher_preset' => [
                     'code_prefix' => 'WINBACK',
                     'title' => 'Voucher Reaktivasi Pelanggan',
@@ -598,6 +674,41 @@ class RfmService
             ],
             default => throw new \InvalidArgumentException("Unknown RFM segment: {$segment}"),
         };
+
+        // Prioritaskan template voucher aktif yang diatur oleh Admin di database (tabel voucher_templates)
+        try {
+            $dbTemplate = $this->getActiveVoucherTemplate($segment);
+            if ($dbTemplate) {
+                $definition['voucher_preset'] = [
+                    'id' => $dbTemplate->id,
+                    'code_prefix' => $dbTemplate->code_prefix,
+                    'title' => $dbTemplate->title,
+                    'discount_type' => $dbTemplate->discount_type,
+                    'discount_value' => (float) $dbTemplate->discount_value,
+                    'min_purchase' => (float) $dbTemplate->min_purchase,
+                    'valid_until' => $dbTemplate->valid_until,
+                    'notes' => $dbTemplate->notes,
+                    'crm_action_label' => $dbTemplate->title . ' (' . ($dbTemplate->discount_type === 'percentage' ? round($dbTemplate->discount_value) . '%' : 'Rp ' . number_format($dbTemplate->discount_value, 0, ',', '.')) . ')',
+                ];
+            }
+        } catch (\Throwable) {
+            // Abaikan jika tabel belum siap saat proses testing/migrasi
+        }
+
+        return $definition;
+    }
+
+    /**
+     * Ambil template voucher aktif dari database untuk segmen RFM tertentu.
+     */
+    public function getActiveVoucherTemplate(string $segment, ?Carbon $now = null): ?\App\Models\VoucherTemplate
+    {
+        $now = $now ? $now->copy()->timezone('Asia/Jakarta') : Carbon::now('Asia/Jakarta');
+
+        return \App\Models\VoucherTemplate::where('rfm_segment', $segment)
+            ->where('valid_until', '>=', $now)
+            ->latest()
+            ->first();
     }
 
     /**
@@ -727,6 +838,207 @@ class RfmService
 
             // RFM Code Distribution
             'rfm_code_distribution' => $rfmCodeDistribution,
+        ];
+    }
+
+    /**
+     * Synchronize and automatically provision the RFM voucher for a customer.
+     * If the customer does not have an active unused voucher for their current segment,
+     * create one and immediately send an email notification if they have an email.
+     */
+    public function syncCustomerVoucher(User $user, ?Carbon $now = null): ?\App\Models\Voucher
+    {
+        if ($user->is_admin) {
+            return null;
+        }
+
+        $now = $now ? $now->copy()->timezone('Asia/Jakarta') : Carbon::now('Asia/Jakarta');
+
+        $rfmData = $this->analyzeSingleUser($user, $now);
+        $segment = $rfmData['segment'] ?? null;
+        $preset = $rfmData['voucher_preset'] ?? null;
+
+        if (!$segment || !$preset) {
+            return null;
+        }
+
+        // Check if the user already has an active, unused voucher for this segment
+        $activeVoucher = \App\Models\Voucher::where('user_id', $user->id)
+            ->where('rfm_segment', $segment)
+            ->where('is_used', false)
+            ->where('valid_until', '>=', $now)
+            ->first();
+
+        if ($activeVoucher) {
+            return $activeVoucher;
+        }
+
+        // Avoid issuing duplicate vouchers if one was already issued within the last 3 days
+        $recentlyIssued = \App\Models\Voucher::where('user_id', $user->id)
+            ->where('rfm_segment', $segment)
+            ->where('created_at', '>=', $now->copy()->subDays(3))
+            ->exists();
+
+        if ($recentlyIssued) {
+            return null;
+        }
+
+        $codePrefix = $preset['code_prefix'] ?? 'PROMO';
+        $code = $codePrefix . '-' . strtoupper(\Illuminate\Support\Str::random(4)) . $user->id;
+        $validUntil = isset($preset['valid_until']) && $preset['valid_until'] instanceof Carbon
+            ? $preset['valid_until']
+            : (isset($preset['valid_until']) && is_string($preset['valid_until'])
+                ? Carbon::parse($preset['valid_until'])
+                : $now->copy()->addDays($preset['validity_days'] ?? 7)->endOfDay());
+
+        $voucher = \App\Models\Voucher::create([
+            'user_id' => $user->id,
+            'code' => $code,
+            'title' => $preset['title'],
+            'rfm_segment' => $segment,
+            'discount_type' => $preset['discount_type'],
+            'discount_value' => $preset['discount_value'],
+            'min_purchase' => $preset['min_purchase'],
+            'valid_until' => $validUntil,
+            'notes' => $preset['notes'] ?? null,
+            'is_used' => false,
+        ]);
+
+        // Send email automatically if user has an email
+        if ($user->email) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\RfmVoucherMail($user, $voucher));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Gagal mengirim email voucher RFM ke {$user->email}: " . $e->getMessage());
+            }
+        }
+
+        return $voucher;
+    }
+
+    /**
+     * Automatically send CRM welcome campaign & single-use voucher to a new customer upon registration/email entry.
+     */
+    public function sendAutomatedWelcomeCampaign(User $user): bool
+    {
+        if ($user->is_admin || empty($user->email)) {
+            return false;
+        }
+
+        // Only send if never sent before
+        if ($user->last_crm_email_at !== null) {
+            return false;
+        }
+
+        $now = Carbon::now('Asia/Jakarta');
+        $rfmData = $this->analyzeSingleUser($user, $now);
+        $segment = $rfmData['segment'] ?? null;
+
+        if ($segment !== 'Pelanggan Baru' && $segment !== 'Belum Pernah Belanja') {
+            return false;
+        }
+
+        $criteria = DB::table('rfm_segment_criteria')->where('segment_name', 'Pelanggan Baru')->first();
+        $greetingTitle = $criteria->greeting_title ?? 'Selamat Datang di Dova Kitchen, {nama}!';
+        $crmMessage = $criteria->crm_message ?? 'Nikmati hidangan lezat Dova Kitchen dengan voucher spesial sambutan!';
+
+        SendCrmSegmentCampaignJob::dispatch(
+            $user->id,
+            'Pelanggan Baru',
+            $greetingTitle,
+            $crmMessage
+        );
+
+        return true;
+    }
+
+    /**
+     * Automatically send weekly CRM campaign & single-use voucher to active customers.
+     * Covers: Pembeli Reguler, Pelanggan Loyal, Big Spender (excludes Pelanggan Baru & Tidak Aktif).
+     * Single-use voucher rule: If customer already holds an active, unused voucher of that segment within its validity period,
+     * do NOT send duplicate email/voucher.
+     */
+    public function sendWeeklyAutomatedCampaigns(?Carbon $now = null): array
+    {
+        $now = $now ? $now->copy() : Carbon::now('Asia/Jakarta');
+        $weeklySegments = ['Pembeli Reguler', 'Pelanggan Loyal', 'Big Spender'];
+
+        $criteriaMap = DB::table('rfm_segment_criteria')->get()->keyBy('segment_name');
+
+        $customers = User::where('is_admin', false)
+            ->whereNotNull('email')
+            ->where(function ($q) use ($now) {
+                $q->whereNull('last_crm_email_at')
+                  ->orWhere('last_crm_email_at', '<=', $now->copy()->subDays(7));
+            })
+            ->with('orders')
+            ->get();
+
+        $rfmAnalysis = $this->analyzeUsers($customers, $now);
+        $dispatched = 0;
+        $skippedActiveVoucher = 0;
+
+        foreach ($rfmAnalysis['users'] as $record) {
+            $segmentName = $record['rfm']['segment'] ?? null;
+            if (!in_array($segmentName, $weeklySegments, true)) {
+                continue;
+            }
+
+            $userId = $record['id'];
+            $user = $customers->firstWhere('id', $userId);
+            if (!$user) {
+                continue;
+            }
+
+            // Check active templates attached to this segment
+            $activeTemplates = \App\Models\VoucherTemplate::where('rfm_segment', $segmentName)
+                ->where('valid_until', '>=', $now)
+                ->get();
+
+            if ($activeTemplates->isNotEmpty()) {
+                $userUnusedTitles = \App\Models\Voucher::where('user_id', $userId)
+                    ->where('rfm_segment', $segmentName)
+                    ->where('is_used', false)
+                    ->where('valid_until', '>=', $now)
+                    ->pluck('title');
+
+                $hasMissingTemplate = $activeTemplates->contains(fn ($tpl) => !$userUnusedTitles->contains($tpl->title));
+
+                // If user already has active unused vouchers for all templates of this segment, skip duplicate
+                if (!$hasMissingTemplate) {
+                    $skippedActiveVoucher++;
+                    continue;
+                }
+            } else {
+                $hasActiveUnusedVoucher = \App\Models\Voucher::where('user_id', $userId)
+                    ->where('rfm_segment', $segmentName)
+                    ->where('is_used', false)
+                    ->where('valid_until', '>=', $now)
+                    ->exists();
+
+                if ($hasActiveUnusedVoucher) {
+                    $skippedActiveVoucher++;
+                    continue;
+                }
+            }
+
+            $crit = $criteriaMap->get($segmentName);
+            $title = $crit->greeting_title ?? 'Ada Kejutan Spesial Buat Kamu, {nama}!';
+            $msg = $crit->crm_message ?? 'Yuk pesan lagi di Dova Kitchen dan nikmati voucher eksklusifmu!';
+
+            SendCrmSegmentCampaignJob::dispatch(
+                $userId,
+                $segmentName,
+                $title,
+                $msg
+            );
+
+            $dispatched++;
+        }
+
+        return [
+            'dispatched' => $dispatched,
+            'skipped_active_voucher' => $skippedActiveVoucher,
         ];
     }
 }

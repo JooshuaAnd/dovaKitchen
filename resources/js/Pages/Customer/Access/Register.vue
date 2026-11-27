@@ -12,6 +12,7 @@ const props = defineProps({
 const form = useForm({
     name: '',
     date_of_birth: '',
+    email: '',
 });
 
 const submit = () => {
@@ -28,7 +29,7 @@ const submit = () => {
                 <ChefHat class="w-12 h-12" />
             </Link>
             <h1 class="mx-auto mt-5 max-w-xs text-3xl leading-tight font-black text-gray-900 sm:max-w-md">Kenalan Dulu</h1>
-            <p class="mx-auto mt-3 max-w-sm break-words text-sm leading-6 text-gray-600">Isi nama dan tanggal lahir sebelum memilih menu.</p>
+            <p class="mx-auto mt-3 max-w-sm break-words text-sm leading-6 text-gray-600">Isi nama, tanggal lahir, dan alamat email sebelum memilih menu.</p>
         </div>
 
         <div class="mx-auto mt-6 w-full max-w-md sm:mt-8">
@@ -54,6 +55,15 @@ const submit = () => {
                     </label>
                     <input id="date_of_birth" v-model="form.date_of_birth" type="date" required class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500">
                     <p v-if="form.errors.date_of_birth" class="mt-1 text-xs font-semibold text-red-600">{{ form.errors.date_of_birth }}</p>
+                </div>
+
+                <div>
+                    <label for="email" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
+                        Alamat Email <span class="text-red-500">*</span>
+                    </label>
+                    <input id="email" v-model="form.email" type="email" required placeholder="nama@email.com" class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500">
+                    <p class="mt-1.5 text-xs text-gray-500">Untuk menerima voucher promo sambutan, rekomendasi menu, dan struk pesanan.</p>
+                    <p v-if="form.errors.email" class="mt-1 text-xs font-semibold text-red-600">{{ form.errors.email }}</p>
                 </div>
 
                 <button type="submit" :disabled="form.processing" class="flex w-full justify-center rounded-xl bg-red-600 px-4 py-3.5 text-sm font-black text-white transition-colors hover:bg-red-700 disabled:opacity-50">

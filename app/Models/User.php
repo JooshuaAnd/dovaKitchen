@@ -37,6 +37,7 @@ class User extends Authenticatable
         'email',
         'date_of_birth',
         'birthday_reward_claimed_year',
+        'last_crm_email_at',
         'password',
         'is_admin',
     ];
@@ -61,6 +62,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'date_of_birth' => 'date',
+            'last_crm_email_at' => 'datetime',
             'birthday_reward_claimed_year' => 'integer',
             'password' => 'hashed',
             'is_admin' => 'boolean',

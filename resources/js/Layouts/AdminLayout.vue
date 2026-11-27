@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import { Link } from '@inertiajs/vue3';
-import { LayoutDashboard, Utensils, ReceiptText, ChefHat, LogOut, Menu as MenuIcon, X, Calendar, Users, Ticket } from 'lucide-vue-next';
+import { Link, router } from '@inertiajs/vue3';
+import { LayoutDashboard, Utensils, ReceiptText, ChefHat, LogOut, Menu as MenuIcon, X, Calendar, Users, Ticket, Sparkles } from 'lucide-vue-next';
 
 const isMobileMenuOpen = ref(false);
 const navItems = [
@@ -12,12 +12,28 @@ const navItems = [
     { name: 'Verifikasi Pesanan', href: '/admin/orders', icon: ReceiptText },
     { name: 'Manajemen Pengguna', href: '/admin/users', icon: Users },
     { name: 'Manajemen Voucher', href: '/admin/vouchers', icon: Ticket },
+    { name: 'Kampanye CRM', href: '/admin/crm-campaigns', icon: Sparkles },
 ];
 
 const itemHref = (item) => item.href;
 const isActiveItem = (item, pageUrl) => {
     const cleanUrl = pageUrl.split('?')[0];
     return item.exact ? cleanUrl === item.href : cleanUrl.startsWith(item.href);
+};
+
+const logout = () => {
+    isMobileMenuOpen.value = false;
+    try {
+        localStorage.clear();
+    } catch {}
+    router.post(route('logout'), {}, {
+        onFinish: () => {
+            window.location.href = '/';
+        },
+        onError: () => {
+            window.location.href = '/logout';
+        }
+    });
 };
 </script>
 
@@ -55,14 +71,21 @@ const isActiveItem = (item, pageUrl) => {
                 </Link>
             </nav>
             
-            <div class="p-4 border-t border-gray-800">
+            <div class="p-4 border-t border-gray-800 space-y-2">
                 <Link 
-                    :href="route('/')"
-                    class="flex w-full items-center justify-center px-3 py-2 text-sm font-medium text-gray-400 rounded-xl hover:bg-gray-800 hover:text-white transition-colors group border border-gray-700"
+                    :href="route('home')"
+                    class="flex w-full items-center justify-center px-3 py-2 text-xs font-bold text-gray-400 rounded-xl hover:bg-gray-800 hover:text-white transition-colors group border border-gray-700"
+                >
+                    Lihat Web Depan
+                </Link>
+                <button 
+                    type="button"
+                    @click="logout"
+                    class="flex w-full items-center justify-center px-3 py-2 text-xs font-bold text-red-400 rounded-xl hover:bg-red-500/10 hover:text-red-300 transition-colors group border border-red-500/30 cursor-pointer"
                 >
                     <LogOut class="mr-2 h-4 w-4" />
-                    Keluar ke Aplikasi
-                </Link>
+                    Keluar (Logout)
+                </button>
             </div>
         </aside>
 
@@ -104,14 +127,21 @@ const isActiveItem = (item, pageUrl) => {
                     <component :is="item.icon" class="mr-4 h-6 w-6" />
                     {{ item.name }}
                 </Link>
-                <div class="border-t border-gray-800 pt-4 mt-4">
+                <div class="border-t border-gray-800 pt-4 mt-4 space-y-2">
                     <Link 
-                        :href="route('/')"
-                        class="flex w-full items-center justify-center px-3 py-3 text-base font-medium text-gray-400 rounded-xl hover:bg-gray-800 hover:text-white transition-colors border border-gray-700"
+                        :href="route('home')"
+                        class="flex w-full items-center justify-center px-3 py-3 text-sm font-bold text-gray-400 rounded-xl hover:bg-gray-800 hover:text-white transition-colors border border-gray-700"
+                    >
+                        Lihat Web Depan
+                    </Link>
+                    <button 
+                        type="button"
+                        @click="logout"
+                        class="flex w-full items-center justify-center px-3 py-3 text-sm font-bold text-red-400 rounded-xl hover:bg-red-500/10 hover:text-red-300 transition-colors border border-red-500/30 cursor-pointer"
                     >
                         <LogOut class="mr-3 h-5 w-5" />
-                        Keluar ke Aplikasi
-                    </Link>
+                        Keluar (Logout)
+                    </button>
                 </div>
             </nav>
         </div>

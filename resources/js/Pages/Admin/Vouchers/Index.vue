@@ -1,13 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Ticket, Users, Trash2 } from 'lucide-vue-next';
+import { Ticket, Users, Trash2, Sliders, Edit, X } from 'lucide-vue-next';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 
 const props = defineProps({
     segments: { type: Array, default: () => [] },
     selectedSegment: { type: String, default: '' },
     templates: { type: Array, default: () => [] },
+    criteria: { type: Array, default: () => [] },
 });
 
 const form = useForm({
@@ -20,6 +21,45 @@ const submit = () => form.post(route('admin.vouchers.store'), {
 const remove = (template) => {
     if (confirm(`Hapus template ${template.title}?`)) form.delete(route('admin.voucher-templates.destroy', template.id));
 };
+
+// Form edit kriteria segmen RFM
+const editingCriterion = ref(null);
+const criteriaForm = useForm({
+    behavior_label: '',
+    account_age_days: null,
+    inactive_days: null,
+    min_frequency: null,
+    min_monetary: null,
+    description: '',
+    crm_recommendation: '',
+});
+
+const openEditCriteria = (item) => {
+    editingCriterion.value = item;
+    criteriaForm.behavior_label = item.behavior_label || '';
+    criteriaForm.account_age_days = item.account_age_days;
+    criteriaForm.inactive_days = item.inactive_days;
+    criteriaForm.min_frequency = item.min_frequency;
+    criteriaForm.min_monetary = item.min_monetary ? Number(item.min_monetary) : null;
+    criteriaForm.description = item.description || '';
+    criteriaForm.crm_recommendation = item.crm_recommendation || '';
+};
+
+const closeEditCriteria = () => {
+    editingCriterion.value = null;
+    criteriaForm.reset();
+};
+
+const submitCriteria = () => {
+    if (!editingCriterion.value) return;
+    criteriaForm.put(route('admin.vouchers.criteria.update', editingCriterion.value.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            closeEditCriteria();
+        },
+    });
+};
+
 const formatPrice = (value) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 const formatDate = (value) => new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value));
 const rfmFilter = ref(props.selectedSegment);
@@ -180,6 +220,178 @@ const filteredTemplates = computed(() => rfmFilter.value
                         </table>
                     </div>
                 </div>
+            </div>
+
+            <!-- 2. Pengaturan Kriteria & Ambang Batas Segmen RFM (Database) -->
+            <div class="rounded-2xl border border-gray-200 bg-white shadow-sm p-4 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-100 pb-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                            <Sliders class="h-5 w-5" />
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-gray-900 text-base sm:text-lg">Kriteria Perilaku Belanja Segmen RFM (Database)</h2>
+                            <p class="text-xs text-gray-500">Ambang batas (hari, frekuensi, belanja) tersimpan di database dan dapat diatur oleh Admin kapan saja.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200 text-left text-xs sm:text-sm">
+                        <thead class="bg-gray-50 text-[11px] uppercase tracking-wider text-gray-600 font-bold">
+                            <tr>
+                                <th class="px-4 py-3">Kategori Segmen</th>
+                                <th class="px-4 py-3">Kriteria & Batasan Belanja</th>
+                                <th class="px-4 py-3">Deskripsi</th>
+                                <th class="px-4 py-3">Rekomendasi CRM</th>
+                                <th class="px-4 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr v-for="c in criteria" :key="c.id" class="hover:bg-gray-50/75">
+                                <td class="px-4 py-3.5 font-bold text-gray-900 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold"
+                                        :class="{
+                                            'bg-emerald-100 text-emerald-800': c.segment_name === 'Pelanggan Baru',
+                                            'bg-blue-100 text-blue-800': c.segment_name === 'Pelanggan Loyal',
+                                            'bg-purple-100 text-purple-800': c.segment_name === 'Big Spender',
+                                            'bg-red-100 text-red-800': c.segment_name === 'Tidak Aktif',
+                                            'bg-amber-100 text-amber-800': c.segment_name === 'Belum Pernah Belanja',
+                                            'bg-gray-100 text-gray-800': c.segment_name === 'Pembeli Reguler',
+                                        }"
+                                    >
+                                        {{ c.segment_name }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3.5 font-medium text-gray-800">
+                                    <span class="inline-block bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-lg text-xs font-semibold text-gray-900">
+                                        {{ c.behavior_label }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3.5 text-gray-600 text-xs max-w-xs">{{ c.description || '-' }}</td>
+                                <td class="px-4 py-3.5 text-gray-600 text-xs max-w-xs">{{ c.crm_recommendation || '-' }}</td>
+                                <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                                    <button 
+                                        @click="openEditCriteria(c)"
+                                        class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 transition-colors cursor-pointer"
+                                    >
+                                        <Edit class="w-3.5 h-3.5 mr-1" />
+                                        <span>Ubah Kriteria</span>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr v-if="!criteria || criteria.length === 0">
+                                <td colspan="5" class="px-4 py-8 text-center text-sm text-gray-500">Belum ada kriteria di database.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Ubah Kriteria Segmen RFM -->
+        <div v-if="editingCriterion" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-200 space-y-4">
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <div>
+                        <h3 class="font-bold text-gray-900 text-base sm:text-lg">Ubah Kriteria: {{ editingCriterion.segment_name }}</h3>
+                        <p class="text-xs text-gray-500">Perubahan kriteria disimpan di database dan memengaruhi pengelompokan pelanggan.</p>
+                    </div>
+                    <button @click="closeEditCriteria" class="text-gray-400 hover:text-gray-700 cursor-pointer">
+                        <X class="w-5 h-5" />
+                    </button>
+                </div>
+
+                <form @submit.prevent="submitCriteria" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Label / Ringkasan Kriteria</label>
+                        <input 
+                            v-model="criteriaForm.behavior_label"
+                            type="text" 
+                            required 
+                            class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-emerald-600 outline-none"
+                        />
+                    </div>
+
+                    <div v-if="editingCriterion.account_age_days !== null">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Batas Maksimal Usia Akun (Hari)</label>
+                        <input 
+                            v-model.number="criteriaForm.account_age_days"
+                            type="number" 
+                            min="1" 
+                            class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-emerald-600 outline-none"
+                        />
+                        <p class="text-[11px] text-gray-400 mt-0.5">Misal: 14 hari</p>
+                    </div>
+
+                    <div v-if="editingCriterion.inactive_days !== null">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Batas Hari Tidak Ada Transaksi (Hari)</label>
+                        <input 
+                            v-model.number="criteriaForm.inactive_days"
+                            type="number" 
+                            min="1" 
+                            class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-emerald-600 outline-none"
+                        />
+                        <p class="text-[11px] text-gray-400 mt-0.5">Misal: 30 hari tanpa transaksi</p>
+                    </div>
+
+                    <div v-if="editingCriterion.min_frequency !== null">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Minimal Frekuensi Transaksi Lunas</label>
+                        <input 
+                            v-model.number="criteriaForm.min_frequency"
+                            type="number" 
+                            min="1" 
+                            class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-emerald-600 outline-none"
+                        />
+                        <p class="text-[11px] text-gray-400 mt-0.5">Misal: 3 kali belanja</p>
+                    </div>
+
+                    <div v-if="editingCriterion.min_monetary !== null">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Minimal Rata-rata Belanja per Order (Rp)</label>
+                        <input 
+                            v-model.number="criteriaForm.min_monetary"
+                            type="number" 
+                            min="0" 
+                            class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-emerald-600 outline-none"
+                        />
+                        <p class="text-[11px] text-gray-400 mt-0.5">Misal: 150000</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi Segmen</label>
+                        <textarea 
+                            v-model="criteriaForm.description"
+                            rows="2" 
+                            class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-emerald-600 outline-none"
+                        ></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Rekomendasi Tindakan CRM</label>
+                        <textarea 
+                            v-model="criteriaForm.crm_recommendation"
+                            rows="2" 
+                            class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm focus:border-emerald-600 outline-none"
+                        ></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-end space-x-2 pt-3 border-t border-gray-100">
+                        <button 
+                            type="button" 
+                            @click="closeEditCriteria"
+                            class="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
+                        >
+                            Batal
+                        </button>
+                        <button 
+                            type="submit" 
+                            :disabled="criteriaForm.processing"
+                            class="px-5 py-2 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
+                        >
+                            {{ criteriaForm.processing ? 'Menyimpan...' : 'Simpan Kriteria' }}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </AdminLayout>

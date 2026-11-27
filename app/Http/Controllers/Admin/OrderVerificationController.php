@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\OrderReceiptMail;
 use App\Models\Order;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 
 class OrderVerificationController extends Controller
@@ -48,6 +50,20 @@ class OrderVerificationController extends Controller
         $order->update([
             'payment_status' => $validated['status'],
         ]);
+
+        // 4. Jika pesanan di-ACC (lunas), kirim struk pemesanan otomatis ke email pelanggan
+        if ($validated['status'] === 'paid') {
+            $order->loadMissing(['user', 'orderItems.menu']);
+            $customerEmail = $order->user?->email;
+
+            if (!empty($customerEmail)) {
+                try {
+                    Mail::to($customerEmail)->send(new OrderReceiptMail($order));
+                } catch (\Throwable $e) {
+                    Log::error("Gagal mengirim email struk untuk order {$order->order_code}: " . $e->getMessage());
+                }
+            }
+        }
 
         // Mengembalikan pengguna (admin) ke halaman sebelumnya dengan membawa pesan sukses (session flash message)
         return back()->with('success', 'Status pesanan #' . $order->order_code . ' berhasil diperbarui.');

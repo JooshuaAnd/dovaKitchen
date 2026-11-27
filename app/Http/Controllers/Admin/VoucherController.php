@@ -58,6 +58,7 @@ class VoucherController extends Controller
                 ->when($selectedSegment, fn ($query) => $query->where('rfm_segment', $selectedSegment))
                 ->latest()
                 ->get(),
+            'criteria' => \App\Models\RfmSegmentCriterion::orderBy('id')->get(),
         ]);
     }
 
@@ -103,7 +104,7 @@ class VoucherController extends Controller
             return back()->with('error', "Voucher {$voucherTemplate->title} sudah diberikan kepada {$user->name}.");
         }
 
-        Voucher::create([
+        $voucher = Voucher::create([
             'user_id' => $user->id,
             'code' => $this->generateVoucherCode($voucherTemplate, $user),
             'discount_type' => $voucherTemplate->discount_type,
@@ -114,6 +115,14 @@ class VoucherController extends Controller
             'title' => $voucherTemplate->title,
             'notes' => $voucherTemplate->notes,
         ]);
+
+        if ($user->email) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\RfmVoucherMail($user, $voucher));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Gagal mengirim email voucher RFM ke {$user->email}: " . $e->getMessage());
+            }
+        }
 
         return back()->with('success', "Voucher {$voucherTemplate->title} berhasil diterbitkan untuk {$user->name}.");
     }
@@ -148,6 +157,14 @@ class VoucherController extends Controller
             'is_used' => false,
         ]);
 
+        if ($user->email) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\RfmVoucherMail($user, $voucher));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("Gagal mengirim email voucher CRM ke {$user->email}: " . $e->getMessage());
+            }
+        }
+
         return redirect()->back()->with('success', "Voucher {$voucher->code} berhasil diterbitkan untuk {$user->name}!");
     }
 
@@ -170,6 +187,23 @@ class VoucherController extends Controller
         $voucherTemplate->delete();
 
         return back()->with('success', 'Template voucher berhasil dihapus.');
+    }
+
+    public function updateCriteria(Request $request, \App\Models\RfmSegmentCriterion $criterion)
+    {
+        $validated = $request->validate([
+            'behavior_label' => 'required|string|max:255',
+            'account_age_days' => 'nullable|integer|min:1',
+            'inactive_days' => 'nullable|integer|min:1',
+            'min_frequency' => 'nullable|integer|min:1',
+            'min_monetary' => 'nullable|numeric|min:0',
+            'description' => 'nullable|string|max:500',
+            'crm_recommendation' => 'nullable|string|max:500',
+        ]);
+
+        $criterion->update($validated);
+
+        return back()->with('success', "Kriteria & ambang batas untuk segmen {$criterion->segment_name} berhasil diperbarui di database.");
     }
 
     private function generateVoucherCode(VoucherTemplate $template, User $user): string

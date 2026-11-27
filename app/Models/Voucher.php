@@ -66,8 +66,8 @@ class Voucher extends Model
     public function getFormattedDiscountAttribute(): string
     {
         if ($this->discount_type === 'percentage') {
-            return round($this->discount_value) . '%';
+            return round((float) ($this->discount_value ?? 0)) . '%';
         }
-        return 'Rp ' . number_format($this->discount_value, 0, ',', '.');
+        return 'Rp ' . number_format((float) ($this->discount_value ?? 0), 0, ',', '.');
     }
 }

@@ -14,8 +14,25 @@ class MenuController extends Controller
     public function index()
     {
         // Mengambil semua menu beserta data relasi 'allergens' (alergi)
+        // dan statistik jumlah pembelian (frekuensi transaksi dan total porsi dari pesanan lunas)
         // Diurutkan berdasarkan tanggal pembuatan dari yang terbaru ke terlama
-        $menus = Menu::with('allergens')->orderBy('created_at', 'desc')->get();
+        $menus = Menu::with('allergens')
+            ->withCount([
+                'orderItems as orders_count' => function ($query) {
+                    $query->whereHas('order', function ($q) {
+                        $q->where('payment_status', 'paid');
+                    });
+                }
+            ])
+            ->withSum([
+                'orderItems as total_portions' => function ($query) {
+                    $query->whereHas('order', function ($q) {
+                        $q->where('payment_status', 'paid');
+                    });
+                }
+            ], 'portion_quantity')
+            ->orderBy('created_at', 'desc')
+            ->get();
         
         // Mengirimkan data menu tersebut ke halaman frontend (Vue.js) menggunakan Inertia
         return Inertia::render('Admin/Menus/Index', [

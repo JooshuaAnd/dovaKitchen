@@ -41,6 +41,8 @@ const routes = {
     'admin.kitchen-report.index': '/admin/kitchen-report',
     'admin.allergens.index': '/admin/allergens',
     'admin.allergens.store': '/admin/allergens',
+    'admin.crm-campaigns.index': '/admin/crm-campaigns',
+    'admin.crm-campaigns.broadcast-all': '/admin/crm-campaigns/broadcast-all',
 };
 
 window.route = (name, params) => {
@@ -64,6 +66,16 @@ window.route = (name, params) => {
     if (name === 'admin.users.vouchers.store') return `/admin/users/${params}/vouchers`;
     if (name === 'admin.users.vouchers.assign') return `/admin/users/${params[0]}/vouchers/${params[1]}`;
     if (name === 'admin.orders.verify') return `/admin/orders/${params}/verify`;
+    if (name === 'admin.crm-campaigns.update') return `/admin/crm-campaigns/${params}`;
+    if (name === 'admin.crm-campaigns.broadcast') return `/admin/crm-campaigns/${params}/broadcast`;
+    if (name === 'admin.crm-campaigns.broadcast-all') return '/admin/crm-campaigns/broadcast-all';
+    if (name === 'admin.crm-campaigns.attach-voucher') return `/admin/crm-campaigns/${params}/attach-voucher`;
+    if (name === 'admin.crm-campaigns.detach-voucher') return `/admin/crm-campaigns/${params}/detach-voucher`;
+    if (name === 'admin.crm-campaigns.send-user') {
+        const id = Array.isArray(params) ? params[0] : (params?.id || params);
+        const user = Array.isArray(params) ? params[1] : (params?.user || params);
+        return `/admin/crm-campaigns/${id}/send-user/${user}`;
+    }
     
     let path = routes[name] || (typeof name === 'string' && name.startsWith('/') ? name : '/');
     

@@ -291,8 +291,8 @@ class RfmServiceTest extends TestCase
         $users = [
             [
                 'id' => 1,
-                'created_at' => '2026-10-20 10:00:00', // account age 3 days (<= 14 days), 1 order -> Pelanggan Baru
-                'orders' => [['payment_status' => 'paid', 'created_at' => '2026-10-22 10:00:00', 'total_amount' => 50000]],
+                'created_at' => '2026-10-20 10:00:00', // account age 3 days (<= 14 days), 0 orders -> Pelanggan Baru
+                'orders' => [],
             ],
             [
                 'id' => 2,

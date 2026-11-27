@@ -107,4 +107,32 @@ class VoucherManagementTest extends TestCase
         $this->assertDatabaseMissing('vouchers', ['id' => $expiredVoucher->id]);
         $this->assertDatabaseHas('vouchers', ['id' => $usedExpiredVoucher->id]);
     }
+
+    public function test_admin_can_update_rfm_segment_criteria_in_database(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'criteria-admin@example.com', 'password' => bcrypt('password'), 'is_admin' => true]);
+
+        $criterion = \App\Models\RfmSegmentCriterion::create([
+            'segment_name' => 'Pelanggan Baru',
+            'behavior_label' => 'Usia akun <= 14 hari',
+            'account_age_days' => 14,
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.vouchers.criteria.update', $criterion), [
+            'behavior_label' => 'Usia akun <= 7 hari (aturan baru admin)',
+            'account_age_days' => 7,
+            'description' => 'Deskripsi baru dari admin',
+            'crm_recommendation' => 'Kirim diskon khusus hari ke-3',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('rfm_segment_criteria', [
+            'id' => $criterion->id,
+            'segment_name' => 'Pelanggan Baru',
+            'behavior_label' => 'Usia akun <= 7 hari (aturan baru admin)',
+            'account_age_days' => 7,
+            'description' => 'Deskripsi baru dari admin',
+            'crm_recommendation' => 'Kirim diskon khusus hari ke-3',
+        ]);
+    }
 }

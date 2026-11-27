@@ -8,6 +8,7 @@ const props = defineProps({
 
 const profileForm = useForm({
     name: props.user.name,
+    email: props.user.email || '',
     date_of_birth: props.user.date_of_birth ? props.user.date_of_birth.substring(0, 10) : '',
 });
 
@@ -70,6 +71,21 @@ const updateProfile = () => {
                                 class="block w-full border border-gray-200 bg-gray-50 text-gray-600 rounded-xl shadow-xs px-4 py-3 text-sm font-medium outline-none"
                             >
                             <p class="text-xs text-gray-500 mt-1">Nomor WhatsApp digunakan sebagai identitas akses customer.</p>
+                        </div>
+
+                        <div>
+                            <label for="profile-email" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Email
+                            </label>
+                            <input
+                                id="profile-email"
+                                v-model="profileForm.email"
+                                type="email"
+                                placeholder="nama@email.com"
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none"
+                            >
+                            <p class="text-xs text-gray-500 mt-1">Digunakan untuk pengiriman struk pemesanan otomatis setelah nota di-ACC.</p>
+                            <div v-if="profileForm.errors.email" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.email }}</div>
                         </div>
 
                         <div>

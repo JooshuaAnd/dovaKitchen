@@ -66,6 +66,14 @@ class CustomerAccessController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'date_of_birth' => ['required', 'date', 'before:today'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'date_of_birth.required' => 'Tanggal lahir wajib diisi.',
+            'date_of_birth.before' => 'Tanggal lahir harus sebelum hari ini.',
+            'email.required' => 'Alamat email wajib diisi untuk pendaftaran pelanggan baru.',
+            'email.email' => 'Format alamat email tidak valid.',
+            'email.unique' => 'Alamat email sudah terdaftar. Silakan gunakan email lain.',
         ]);
 
         if (User::where('phone', $phone)->exists()) {
@@ -80,11 +88,57 @@ class CustomerAccessController extends Controller
             'name' => $validated['name'],
             'phone' => $phone,
             'date_of_birth' => $validated['date_of_birth'],
-            'email' => null,
+            'email' => $validated['email'],
             'password' => null,
         ]);
 
+        if (!empty($user->email)) {
+            app(\App\Services\RfmService::class)->sendAutomatedWelcomeCampaign($user);
+        }
+
         return $this->loginCustomer($request, $user, 'dietary-setup');
+    }
+
+    public function magicLogin(Request $request)
+    {
+        $isValid = $request->hasValidSignature();
+
+        // Fallback: periksa validitas signature terhadap APP_URL jika proxy/tunnel mengubah scheme/host
+        if (!$isValid) {
+            $configuredAppUrl = rtrim(config('app.url'), '/');
+            if ($configuredAppUrl) {
+                $altRequest = Request::create($configuredAppUrl . $request->getRequestUri(), 'GET', [], [], [], $request->server->all());
+                if ($altRequest->hasValidSignature()) {
+                    $isValid = true;
+                }
+            }
+        }
+
+        if (!$isValid) {
+            return redirect()->route('customer-access.start')->withErrors([
+                'phone' => 'Tautan masuk otomatis tidak valid atau telah kedaluwarsa. Silakan masuk dengan nomor WhatsApp Anda.'
+            ]);
+        }
+
+        $userId = $request->query('user');
+        $user = User::where('id', $userId)->where('is_admin', false)->first();
+
+        if (!$user) {
+            return redirect()->route('customer-access.start')->withErrors([
+                'phone' => 'Akun pelanggan tidak ditemukan.'
+            ]);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        $request->session()->forget('customer_access_phone');
+
+        $voucher = $request->query('voucher');
+        if ($voucher) {
+            $request->session()->put('auto_claimed_voucher', $voucher);
+        }
+
+        return redirect()->route('catalog')->with('success', "Halo {$user->name}, Anda berhasil masuk otomatis dari email!");
     }
 
     private function loginCustomer(Request $request, User $user, string $route)
