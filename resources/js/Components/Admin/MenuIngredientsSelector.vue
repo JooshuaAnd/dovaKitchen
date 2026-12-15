@@ -13,6 +13,8 @@ import {
     Info
 } from 'lucide-vue-next';
 
+// Komponen Anak (Dipakai di Menus/Create.vue & Menus/Edit.vue):
+// Menerima 'modelValue' (array ID bahan terpilih lewat v-model) & 'allergens' (daftar semua bahan dari Controller)
 const props = defineProps({
     modelValue: {
         type: Array,
@@ -24,9 +26,10 @@ const props = defineProps({
     }
 });
 
+// Mengirim event ke form induk (Create.vue / Edit.vue) setiap kali pilihan bahan berubah
 const emit = defineEmits(['update:modelValue']);
 
-// Local reactive allergens list (allows appending newly created ones)
+// Salinan lokal daftar bahan baku agar bahan baru yang dibuat lewat modal bisa langsung muncul tanpa reload halaman
 const allAllergens = ref([...props.allergens]);
 
 // Category presentation configurations (Monochromatic & Minimalist)
@@ -111,7 +114,7 @@ const orderedCategories = [
     'Lainnya'
 ];
 
-// Group allergens by category
+// Blok Pengelompokan Data: mengelompokkan array bahan baku berdasarkan kolom 'category' untuk ditampilkan per kartu dropdown
 const groupedAllergens = computed(() => {
     const groups = {};
     
@@ -165,7 +168,7 @@ const isSelected = (id) => {
     return props.modelValue.includes(id);
 };
 
-// Toggle a single allergen selection
+// Blok Toggle Pilihan: menambah atau menghapus ID bahan dari array modelValue lalu emit ke form induk
 const toggleAllergen = (id) => {
     const updated = [...props.modelValue];
     const idx = updated.indexOf(id);
@@ -219,6 +222,9 @@ const openAddModal = (defaultCategory = 'Seafood') => {
     showAddModal.value = true;
 };
 
+// Blok Tambah Bahan Baru (Modal Quick-Add):
+// Mengirim request [POST] via Axios ke route 'admin.allergens.store' (/admin/allergens -> AllergenController@store)
+// untuk menyimpan bahan baku baru ke tabel 'allergens' sekaligus langsung memilihnya di form menu.
 const submitNewIngredient = async () => {
     if (!newIngredientName.value.trim()) {
         addErrorMsg.value = 'Nama bahan baku wajib diisi.';

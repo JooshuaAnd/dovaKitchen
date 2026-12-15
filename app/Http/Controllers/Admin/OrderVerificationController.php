@@ -13,6 +13,7 @@ use Inertia\Inertia;
 class OrderVerificationController extends Controller
 {
     // 1. MENAMPILKAN DAFTAR SEMUA PESANAN
+    // Dipanggil oleh: Route [GET] /admin/orders (name: admin.orders.index) -> Admin/Orders/Index.vue
     public function index()
     {
         // Admin hanya menerima pesanan setelah bukti pembayaran diunggah.
@@ -28,6 +29,8 @@ class OrderVerificationController extends Controller
     }
 
     // 2. MEMPERBARUI STATUS PEMBAYARAN PESANAN
+    // Dipanggil oleh: Route [PUT] /admin/orders/{order}/verify (name: admin.orders.verify) dari Admin/Orders/Index.vue
+    // Jika di-ACC ('paid'), otomatis mengirim email struk resmi (OrderReceiptMail) & pesanan masuk ke KitchenReport.
     public function update(Request $request, Order $order)
     {
         // Melakukan validasi input dari request yang dikirimkan oleh admin

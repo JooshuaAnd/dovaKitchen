@@ -3,8 +3,11 @@ import { ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { ChefHat, LayoutDashboard, Clock, User, LogOut, Menu as MenuIcon, X } from 'lucide-vue-next';
 
+// State membuka/menutup drawer navigasi versi mobile
 const isMobileMenuOpen = ref(false);
 
+// Blok Logout Pelanggan: bersihkan cache keranjang/voucher di localStorage,
+// lalu kirim request [POST] ke route 'logout' (/logout -> AuthController@logout)
 const logout = () => {
     isMobileMenuOpen.value = false;
     try {
@@ -23,10 +26,11 @@ const logout = () => {
     });
 };
 
+// Daftar menu navigasi sidebar Pelanggan (navigasi Inertia GET tanpa reload)
 const navItems = [
-    { name: 'Katalog Menu', routeName: 'catalog', icon: LayoutDashboard },
-    { name: 'Riwayat Pesanan', routeName: 'history.index', icon: Clock },
-    { name: 'Profil Saya', routeName: 'profile.edit', icon: User },
+    { name: 'Katalog Menu', routeName: 'catalog', icon: LayoutDashboard },   // [GET] /catalog
+    { name: 'Riwayat Pesanan', routeName: 'history.index', icon: Clock },   // [GET] /history
+    { name: 'Profil Saya', routeName: 'profile.edit', icon: User },         // [GET] /profile
 ];
 </script>
 
@@ -127,7 +131,7 @@ const navItems = [
             </nav>
         </div>
 
-        <!-- Main Content -->
+        <!-- Main Content: area dinamis tempat halaman pelanggan (Catalog, History, Profile, Payment) dirender via <slot /> -->
         <main class="flex-1 lg:ml-64 pt-16 lg:pt-0 min-h-screen w-full max-w-full overflow-x-hidden">
             <slot />
         </main>

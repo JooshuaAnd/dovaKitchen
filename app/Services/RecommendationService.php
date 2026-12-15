@@ -7,12 +7,24 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+// Service Rekomendasi Menu: dipanggil oleh CatalogController@index untuk menyusun
+// daftar "Rekomendasi Untukmu" (berdasarkan riwayat transaksi user) dan "Menu Best Seller" (pembeli unik >= threshold).
 class RecommendationService
 {
     /**
      * Minimal pembeli unik berbeda agar menu masuk kategori Best Seller.
      */
     public const BEST_SELLER_BUYER_THRESHOLD = 20;
+
+    /**
+     * Minimal frekuensi pembelian agar menu/bahan dikategorikan sering/favorit.
+     */
+    public const FAVORITE_FREQUENCY_THRESHOLD = 5;
+
+    /**
+     * Ambang batas minimal skor relevansi (harus > 2) agar menu direkomendasikan.
+     */
+    public const MIN_RELEVANCE_SCORE = 2;
 
     /**
      * Rekomendasi menu personal untuk pengguna lama berdasarkan histori transaksi & preferensi bahan.
@@ -56,6 +68,7 @@ class RecommendationService
             ->pluck('frequency', 'name')
             ->all();
 
+        // 3. HITUNG SKOR RELEVANSI PER MENU MINGGUAN YANG AMAN ALERGI & MASIH BISA DIPESAN
         $menusCollection = $weeklyMenus instanceof Collection ? $weeklyMenus : collect($weeklyMenus);
         $recommendations = [];
 
@@ -78,10 +91,10 @@ class RecommendationService
             $relevanceScore = 0;
             $reasons = [];
 
-            // A. Poin dari riwayat menu yang pernah dipesan
+            // A. Poin dari riwayat menu yang pernah dipesan (bobot 1 per transaksi)
             $orderCount = $pastMenuCounts[$menuId] ?? 0;
             if ($orderCount > 0) {
-                $relevanceScore += ($orderCount * 10);
+                $relevanceScore += $orderCount;
             }
 
             // B. Poin dari kecocokan bahan makanan kesukaan
@@ -96,23 +109,31 @@ class RecommendationService
                 }
             }
 
+            $topIngredientFrequency = 0;
             if (!empty($matchingIngredients)) {
                 arsort($matchingIngredients);
+                $topIngredientFrequency = (int) reset($matchingIngredients);
                 $topIngredients = array_slice(array_keys($matchingIngredients), 0, 2);
                 $ingredientText = implode(', ', $topIngredients);
-                $reasons[] = "Sering pesan menu berbahan {$ingredientText}";
+                $reasons[] = $topIngredientFrequency >= self::FAVORITE_FREQUENCY_THRESHOLD
+                    ? "Sering pesan menu berbahan {$ingredientText}"
+                    : "Sesuai riwayat pesananmu ({$ingredientText})";
             } elseif ($orderCount > 0) {
-                $reasons[] = "Menu favoritmu ({$orderCount}x dipesan)";
+                $reasons[] = $orderCount >= self::FAVORITE_FREQUENCY_THRESHOLD
+                    ? "Menu favoritmu ({$orderCount}x dipesan)"
+                    : "Pernah kamu pesan ({$orderCount}x dipesan)";
             }
 
-            // Jika memiliki relevansi histori transaksi atau bahan kesukaan
-            if ($relevanceScore > 0) {
+            // Hanya rekomendasikan menu dengan skor relevansi > 2
+            if ($relevanceScore > self::MIN_RELEVANCE_SCORE) {
                 $serviceDate = isset($menu['service_date']) ? Carbon::parse($menu['service_date']) : null;
                 $dayLabel = $serviceDate ? $serviceDate->locale('id')->translatedFormat('l, d M') : ($menu['service_day'] ?? '-');
 
                 $menuCopy = $menu;
                 $menuCopy['relevance_score'] = $relevanceScore;
-                $menuCopy['recommendation_badge'] = $orderCount > 0 ? 'Pernah Dipesan' : 'Bahan Kesukaan';
+                $menuCopy['recommendation_badge'] = $orderCount > 0
+                    ? 'Pernah Dipesan'
+                    : ($topIngredientFrequency >= self::FAVORITE_FREQUENCY_THRESHOLD ? 'Bahan Kesukaan' : 'Sesuai Riwayat');
                 $menuCopy['recommendation_reason'] = implode(' · ', $reasons);
                 $menuCopy['service_day_label'] = $dayLabel;
 
@@ -120,8 +141,12 @@ class RecommendationService
             }
         }
 
-        // Urutkan berdasarkan skor kecocokan tertinggi
-        usort($recommendations, fn ($a, $b) => $b['relevance_score'] <=> $a['relevance_score']);
+        // Urutkan berdasarkan skor kecocokan tertinggi (prioritaskan menu yang pernah dipesan jika skor sama)
+        usort(
+            $recommendations,
+            fn ($a, $b) => ($b['relevance_score'] <=> $a['relevance_score'])
+                ?: (($b['recommendation_badge'] === 'Pernah Dipesan') <=> ($a['recommendation_badge'] === 'Pernah Dipesan'))
+        );
 
         return array_slice($recommendations, 0, $limit);
     }
@@ -143,7 +168,7 @@ class RecommendationService
             ->select(
                 'order_items.menu_id',
                 DB::raw('COUNT(DISTINCT orders.user_id) as unique_buyers'),
-                DB::raw('COUNT(*) as total_sold')
+                DB::raw('COALESCE(SUM(order_items.portion_quantity), COUNT(*)) as total_sold')
             )
             ->groupBy('order_items.menu_id')
             ->having('unique_buyers', '>=', $threshold)
@@ -154,6 +179,7 @@ class RecommendationService
             return [];
         }
 
+        // 3. HITUNG SKOR RELEVANSI PER MENU MINGGUAN YANG AMAN ALERGI & MASIH BISA DIPESAN
         $menusCollection = $weeklyMenus instanceof Collection ? $weeklyMenus : collect($weeklyMenus);
         $results = [];
 
@@ -176,14 +202,14 @@ class RecommendationService
             $menuCopy['is_best_seller'] = true;
             $menuCopy['unique_buyers'] = (int) $stats->unique_buyers;
             $menuCopy['total_sold'] = (int) $stats->total_sold;
-            $menuCopy['best_seller_badge'] = "🔥 Best Seller ({$stats->unique_buyers}+ Pembeli)";
+            $menuCopy['best_seller_badge'] = "🔥 Best Seller ({$stats->total_sold} Kali Dipesan)";
             $menuCopy['service_day_label'] = $dayLabel;
 
             $results[] = $menuCopy;
         }
 
-        // Urutkan berdasarkan pembeli unik terbanyak
-        usort($results, fn ($a, $b) => $b['unique_buyers'] <=> $a['unique_buyers']);
+        // Urutkan berdasarkan total pesanan/penjualan terbanyak
+        usort($results, fn ($a, $b) => ($b['total_sold'] <=> $a['total_sold']) ?: ($b['unique_buyers'] <=> $a['unique_buyers']));
 
         return array_slice($results, 0, $limit);
     }

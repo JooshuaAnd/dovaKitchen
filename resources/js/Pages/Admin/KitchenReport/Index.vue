@@ -26,6 +26,8 @@ import 'dayjs/locale/id';
 
 dayjs.locale('id');
 
+// Props dari KitchenReportController@index ([GET] /admin/kitchen-report):
+// - weekDates: data 5 hari (Senin-Jumat) berisi rekap total porsi per menu & rincian pemesan (hanya pesanan berstatus 'paid')
 const props = defineProps({
     weekDates: {
         type: Array,
@@ -34,7 +36,7 @@ const props = defineProps({
     currentWeekStart: String
 });
 
-// Navigation URLs
+// Navigasi pindah minggu: mengirim [GET] /admin/kitchen-report?date=YYYY-MM-DD ke KitchenReportController@index
 const getNextWeekUrl = () => {
     return route('admin.kitchen-report.index', { date: dayjs(props.currentWeekStart).add(7, 'day').format('YYYY-MM-DD') });
 };
@@ -130,7 +132,7 @@ const availableMenus = computed(() => {
     return [];
 });
 
-// Filter helper for customer orders
+// Filter client-side daftar pesanan pelanggan berdasarkan pencarian teks & dropdown menu
 const filterOrders = (orders) => {
     if (!orders || orders.length === 0) return [];
     
@@ -193,7 +195,7 @@ const totalWeeklyOrders = computed(() => {
                         </Link>
                         <div class="text-xs sm:text-sm font-bold text-gray-800 px-3 flex items-center whitespace-nowrap">
                             <CalendarIcon class="w-3.5 h-3.5 mr-2 text-gray-500" />
-                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(6, 'day').format('DD MMM YYYY') }}
+                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(4, 'day').format('DD MMM YYYY') }}
                         </div>
                         <Link :href="getNextWeekUrl()" class="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition-colors" title="Minggu Berikutnya">
                             <ChevronRight class="w-4 h-4" />
@@ -222,7 +224,7 @@ const totalWeeklyOrders = computed(() => {
                 <h2 class="text-2xl font-black text-gray-900 uppercase tracking-wide">DOVA KITCHEN</h2>
                 <h3 class="text-lg font-bold text-gray-800">Laporan Pemesanan Dapur & Rincian Pelanggan</h3>
                 <p class="text-sm text-gray-600 font-medium mt-1">
-                    Periode: {{ dayjs(currentWeekStart).format('DD MMMM YYYY') }} s/d {{ dayjs(currentWeekStart).add(6, 'day').format('DD MMMM YYYY') }}
+                    Periode: {{ dayjs(currentWeekStart).format('DD MMMM YYYY') }} s/d {{ dayjs(currentWeekStart).add(4, 'day').format('DD MMMM YYYY') }}
                 </p>
                 <div class="mt-2 text-xs text-gray-500">
                     Dicetak pada: {{ dayjs().format('DD MMMM YYYY, HH:mm') }} WIB
@@ -230,13 +232,13 @@ const totalWeeklyOrders = computed(() => {
             </div>
 
 
-            <!-- SECTION 1: RINGKASAN PORSI HARIAN (7-Day Grid for Kitchen Staff) -->
+            <!-- SECTION 1: RINGKASAN PORSI HARIAN (5-Day Grid for Kitchen Staff) -->
             <div class="mb-10">
                 <div class="flex items-center justify-between mb-4">
                     <div>
                         <h2 class="text-lg sm:text-xl font-black text-gray-900 flex items-center">
                             <Utensils class="w-5 h-5 mr-2 text-gray-700" />
-                            Ringkasan Porsi Dapur (Senin - Minggu)
+                            Ringkasan Porsi Dapur (Senin - Jumat)
                         </h2>
                         <p class="text-xs text-gray-500 font-medium">
                             Jumlah porsi yang harus disiapkan oleh pihak Dova Kitchen untuk setiap menu
@@ -244,8 +246,8 @@ const totalWeeklyOrders = computed(() => {
                     </div>
                 </div>
 
-                <!-- 7-Column Grid -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-3.5 print:grid-cols-7 print:gap-2">
+                <!-- 5-Column Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3.5 print:grid-cols-5 print:gap-2">
                     <div 
                         v-for="(day, idx) in weekDates" 
                         :key="day.date" 
@@ -364,7 +366,7 @@ const totalWeeklyOrders = computed(() => {
                         </div>
                     </div>
 
-                    <!-- Day Selector Tabs (Senin - Minggu & Semua Hari) -->
+                    <!-- Day Selector Tabs (Senin - Jumat & Semua Hari) -->
                     <div class="mt-5 flex flex-wrap gap-2 print:hidden">
                         <button
                             v-for="(day, idx) in weekDates"
@@ -401,7 +403,7 @@ const totalWeeklyOrders = computed(() => {
                                     : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
                             ]"
                         >
-                            <span>Semua Hari (Senin - Minggu)</span>
+                            <span>Semua Hari (Senin - Jumat)</span>
                             <span 
                                 :class="[
                                     'px-1.5 py-0.2 rounded text-[10px] font-bold',

@@ -216,17 +216,17 @@ class CrmCampaignManagementTest extends TestCase
             'email' => 'hasvoucher@example.com',
             'password' => bcrypt('password'),
             'is_admin' => false,
-            'created_at' => now()->subDays(60),
         ]);
+        $customer1->forceFill(['created_at' => now()->subDays(60)])->save();
 
         // Place a paid order so they become Pembeli Reguler
-        \App\Models\Order::create([
+        $order1 = \App\Models\Order::create([
             'user_id' => $customer1->id,
             'order_code' => 'ORD-TEST-001',
             'total_amount' => 50000,
             'payment_status' => 'paid',
-            'created_at' => now()->subDays(5),
         ]);
+        $order1->forceFill(['created_at' => now()->subDays(5)])->save();
 
         // Give them an active, unused voucher
         \App\Models\Voucher::create([
@@ -257,17 +257,17 @@ class CrmCampaignManagementTest extends TestCase
             'email' => 'ready@example.com',
             'password' => bcrypt('password'),
             'is_admin' => false,
-            'created_at' => now()->subDays(60),
         ]);
+        $customer->forceFill(['created_at' => now()->subDays(60)])->save();
 
         // Place a paid order so they become Pembeli Reguler
-        \App\Models\Order::create([
+        $order = \App\Models\Order::create([
             'user_id' => $customer->id,
             'order_code' => 'ORD-TEST-002',
             'total_amount' => 50000,
             'payment_status' => 'paid',
-            'created_at' => now()->subDays(5),
         ]);
+        $order->forceFill(['created_at' => now()->subDays(5)])->save();
 
         $this->artisan('crm:send-automated-campaigns')
             ->expectsOutputToContain('Dispatched 1 email ke queue worker.')

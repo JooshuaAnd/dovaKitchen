@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
+// Queue Job Asinkron (dipanggil oleh CrmCampaignController & RfmService):
+// Berjalan di background worker (php artisan queue:work) agar pengiriman email massal tidak membuat browser admin loading lama.
+// Tugasnya: personalisasi placeholder pesan, terbitkan voucher aktif milik segmen jika belum punya, lalu kirim CrmCampaignMail.
 class SendCrmSegmentCampaignJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;

@@ -10,12 +10,21 @@ import {
     ChevronLeft, 
     ChevronRight,
     MessageCircle,
-    Download
+    Download,
+    Pencil
 } from 'lucide-vue-next';
 import dayjs from 'dayjs';
+import Swal from 'sweetalert2';
+import 'sweetalert2/dist/sweetalert2.min.css';
 import UserDetailModal from './Partials/UserDetailModal.vue';
 import WhatsAppModal from './Partials/WhatsAppModal.vue';
+import UserEditModal from './Partials/UserEditModal.vue';
 
+// Props dari UserController@index ([GET] /admin/users):
+// - users: daftar pelanggan lengkap dengan hasil analisis RFM (rfm.segment, score_r/f/m), orders, vouchers, & allergens
+// - summary: KPI ringkasan per segmen RFM
+// - voucherTemplates: template voucher yang bisa diterbitkan dari UserDetailModal.vue
+// - allergens: daftar alergen untuk modal edit pelanggan (UserEditModal.vue)
 const props = defineProps({
     users: {
         type: Array,
@@ -26,6 +35,10 @@ const props = defineProps({
         default: () => ({})
     },
     voucherTemplates: {
+        type: Array,
+        default: () => []
+    },
+    allergens: {
         type: Array,
         default: () => []
     }
@@ -66,6 +79,20 @@ const openDetailModal = (user) => {
     isDetailModalOpen.value = true;
 };
 
+// Edit Modal state
+const isEditModalOpen = ref(false);
+const editSelectedUser = ref(null);
+
+const openEditModal = (user) => {
+    editSelectedUser.value = user;
+    isEditModalOpen.value = true;
+};
+
+const handleEditFromDetail = (user) => {
+    isDetailModalOpen.value = false;
+    openEditModal(user);
+};
+
 // WhatsApp Modal state
 const isWaModalOpen = ref(false);
 const waSelectedUser = ref(null);
@@ -75,18 +102,46 @@ const openWaModal = (user) => {
     isWaModalOpen.value = true;
 };
 
-// Delete user
+// Handler Hapus Pelanggan: tampilkan konfirmasi SweetAlert2 lalu kirim [DELETE] ke route 'admin.users.destroy'
 const confirmDelete = (user) => {
-    if (confirm(`Yakin ingin menghapus data kustomer ${user.name}? Semua riwayat pesanan juga akan terhapus.`)) {
-        router.delete(route('admin.users.destroy', user.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                if (isDetailModalOpen.value && selectedUser.value?.id === user.id) {
-                    isDetailModalOpen.value = false;
+    Swal.fire({
+        title: 'Hapus User?',
+        text: `Apakah Anda yakin untuk menghapus user ini (${user.name || 'Pelanggan'})? Semua riwayat pesanan juga akan terhapus.`,
+        icon: 'warning',
+        iconColor: '#dc2626',
+        showCancelButton: true,
+        confirmButtonColor: '#111827',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal',
+        customClass: {
+            popup: 'rounded-2xl border border-gray-300 shadow-xl',
+            confirmButton: 'rounded-xl px-5 py-2.5 font-bold text-sm',
+            cancelButton: 'rounded-xl px-5 py-2.5 font-bold text-sm'
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            router.delete(route('admin.users.destroy', user.id), {
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (isDetailModalOpen.value && selectedUser.value?.id === user.id) {
+                        isDetailModalOpen.value = false;
+                    }
+                    Swal.fire({
+                        title: 'Berhasil Dihapus',
+                        text: `User "${user.name || 'Pelanggan'}" telah berhasil dihapus.`,
+                        icon: 'success',
+                        iconColor: '#111827',
+                        confirmButtonColor: '#111827',
+                        customClass: {
+                            popup: 'rounded-2xl border border-gray-300 shadow-xl',
+                            confirmButton: 'rounded-xl px-5 py-2.5 font-bold text-sm'
+                        }
+                    });
                 }
-            }
-        });
-    }
+            });
+        }
+    });
 };
 
 // Filtered and sorted users
@@ -167,12 +222,12 @@ const getSegmentBadgeStyle = (segment) => {
 
 const getSegmentSubtitle = (segment) => {
     const map = {
-        'Pelanggan Baru': 'Usia akun kurang dari 7 hari',
+        'Pelanggan Baru': 'Usia akun ≤ 14 hari',
         'Belum Pernah Belanja': 'Belum memiliki transaksi lunas',
-        'Pelanggan Loyal': 'Aktif dengan frequency tinggi',
-        'Big Spender': 'Aktif dengan monetary rata-rata tinggi',
-        'Pembeli Reguler': 'Aktif, belum loyal atau big spender',
-        'Tidak Aktif': 'Tidak membeli lagi selama ≥ 7 hari'
+        'Pelanggan Loyal': 'Aktif (≤ 30 hari), order ≥ 3x',
+        'Big Spender': 'Aktif (≤ 30 hari), avg. ≥ Rp 150rb',
+        'Pembeli Reguler': 'Aktif ≤ 30 hari, belanja standar',
+        'Tidak Aktif': 'Tidak ada transaksi > 30 hari'
     };
     return map[segment] || 'Status Kustomer';
 };
@@ -541,6 +596,15 @@ const filterBySegment = (segmentKey) => {
                                 <!-- Actions -->
                                 <td class="py-3 px-3 text-center">
                                     <div class="flex items-center justify-center space-x-1.5">
+                                        <!-- Edit Button (Pencil) -->
+                                        <button 
+                                            @click="openEditModal(user)" 
+                                            class="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded border border-blue-200 transition-colors" 
+                                            title="Edit Profil Pelanggan"
+                                        >
+                                            <Pencil class="w-3.5 h-3.5" />
+                                        </button>
+
                                         <!-- Detail Button (Eye) -->
                                         <button 
                                             @click="openDetailModal(user)" 
@@ -627,6 +691,15 @@ const filterBySegment = (segmentKey) => {
             :voucher-templates="voucherTemplates"
             @close="isDetailModalOpen = false" 
             @delete="confirmDelete"
+            @edit="handleEditFromDetail"
+        />
+
+        <!-- Edit Profil Pelanggan Modal -->
+        <UserEditModal 
+            :show="isEditModalOpen" 
+            :user="editSelectedUser" 
+            :allergens="allergens" 
+            @close="isEditModalOpen = false" 
         />
 
         <!-- WhatsApp Modal -->

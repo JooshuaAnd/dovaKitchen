@@ -10,6 +10,8 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\URL;
 
+// Mailable Email Kampanye CRM (dipanggil oleh SendCrmSegmentCampaignJob):
+// Merender template Blade 'resources/views/emails/crm-campaign.blade.php' lengkap dengan signed Magic Login URL.
 class CrmCampaignMail extends Mailable
 {
     use Queueable, SerializesModels;
@@ -53,10 +55,6 @@ class CrmCampaignMail extends Mailable
 
     protected function resolveBaseUrl(): string
     {
-        if (request() && request()->getHost() && !in_array(request()->getHost(), ['localhost', '127.0.0.1'])) {
-            return request()->schemeAndHttpHost();
-        }
-
         try {
             $ctx = stream_context_create(['http' => ['timeout' => 0.4]]);
             $tunnelJson = @file_get_contents('http://127.0.0.1:20241/quicktunnel', false, $ctx);
@@ -67,6 +65,10 @@ class CrmCampaignMail extends Mailable
                 }
             }
         } catch (\Throwable $e) {}
+
+        if (!app()->runningInConsole() && request() && request()->getHost() && !in_array(request()->getHost(), ['localhost', '127.0.0.1'])) {
+            return request()->schemeAndHttpHost();
+        }
 
         return rtrim(config('app.url'), '/');
     }

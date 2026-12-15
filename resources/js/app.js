@@ -4,7 +4,8 @@ import '../css/app.css';
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
 
-// Route helper for frontend
+// Peta daftar nama route -> URL path agar komponen Vue bisa memanggil route('nama.route')
+// mirip seperti helper route() di Laravel (pengganti Ziggy versi sederhana).
 const routes = {
     'home': '/',
     'login': '/login',
@@ -45,6 +46,10 @@ const routes = {
     'admin.crm-campaigns.broadcast-all': '/admin/crm-campaigns/broadcast-all',
 };
 
+// Fungsi global window.route(name, params):
+// 1. Jika dipanggil tanpa argumen -> mengembalikan nama route aktif saat ini (route().current)
+// 2. Jika ada parameter dinamis (misal ID order/menu/user) -> sisipkan ke path URL
+// 3. Jika params berupa object -> ubah menjadi query string (?key=val)
 window.route = (name, params) => {
     if (!name) {
         const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
@@ -60,6 +65,7 @@ window.route = (name, params) => {
     if (name === 'admin.menus.edit') return `/admin/menus/${params}/edit`;
     if (name === 'admin.menus.update') return `/admin/menus/${params}`;
     if (name === 'admin.menus.destroy') return `/admin/menus/${params}`;
+    if (name === 'admin.users.update') return `/admin/users/${params}`;
     if (name === 'admin.users.destroy') return `/admin/users/${params}`;
     if (name === 'admin.vouchers.destroy') return `/admin/vouchers/${params}`;
     if (name === 'admin.voucher-templates.destroy') return `/admin/voucher-templates/${params}`;
@@ -89,6 +95,9 @@ window.route = (name, params) => {
     return path;
 };
 
+// Pintu Masuk Aplikasi Inertia + Vue 3 (dibaca oleh resources/views/app.blade.php):
+// - resolve(): memetakan string dari Controller (misal 'Admin/Menus/Index') ke file './Pages/Admin/Menus/Index.vue'
+// - setup(): me-mount aplikasi Vue ke elemen #app sekaligus mendaftarkan plugin Inertia & helper route()
 createInertiaApp({
     resolve: name => {
         const pages = import.meta.glob('./Pages/**/*.vue', { eager: true });

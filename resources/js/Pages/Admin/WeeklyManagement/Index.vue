@@ -35,6 +35,9 @@ const formatDayName = (dayName) => {
     return dayNameMap[dayName] || dayName;
 };
 
+// Props dari WeeklyManagementController@index ([GET] /admin/weekly-management):
+// - weekDates: array 5 hari (Senin-Jumat) lengkap dengan daftar menu terjadwal & flag is_past
+// - availableMenus: daftar semua menu aktif dari tabel 'menus' untuk dipilih di modal
 const props = defineProps({
     weekDates: {
         type: Array,
@@ -44,9 +47,17 @@ const props = defineProps({
         type: Array,
         default: () => []
     },
-    currentWeekStart: String
+    currentWeekStart: String,
+    today: String
 });
 
+const isDayPast = (date, dayIsPast) => {
+    if (dayIsPast !== undefined) return dayIsPast;
+    const todayStr = props.today || dayjs().format('YYYY-MM-DD');
+    return date < todayStr;
+};
+
+// Navigasi pindah minggu: kirim [GET] /admin/weekly-management?date=YYYY-MM-DD ke WeeklyManagementController@index
 const getNextWeekUrl = () => {
     return route('admin.weekly-management.index', { date: dayjs(props.currentWeekStart).add(7, 'day').format('YYYY-MM-DD') });
 };
@@ -65,7 +76,8 @@ const activeDayName = ref('');
 const selectedMenuIds = ref([]);
 const modalSearchQuery = ref('');
 
-const openModal = (date, dayName, currentMenus) => {
+const openModal = (date, dayName, currentMenus, isPast = false) => {
+    if (isPast || isDayPast(date)) return;
     activeDate.value = date;
     activeDayName.value = formatDayName(dayName);
     selectedMenuIds.value = (currentMenus || []).map(m => m.id);
@@ -122,11 +134,14 @@ const formatPrice = (price) => {
     }).format(price);
 };
 
+// State form Inertia untuk menyimpan jadwal 1 hari
 const form = useForm({
     date: '',
     menu_ids: []
 });
 
+// Handler Simpan Jadwal: mengirim [POST] ke route 'admin.weekly-management.update' (/admin/weekly-management -> WeeklyManagementController@update)
+// lalu memperbarui tabel 'daily_menus' untuk tanggal activeDate
 const saveSchedule = () => {
     form.date = activeDate.value;
     form.menu_ids = selectedMenuIds.value;
@@ -171,7 +186,7 @@ const saveSchedule = () => {
                         </h1>
                     </div>
                     <p class="text-xs text-gray-500 font-medium">
-                        Atur katalog menu yang disajikan dan tersedia untuk pre-order setiap hari (Senin - Minggu).
+                        Atur katalog menu yang disajikan dan tersedia untuk pre-order setiap hari kerja (Senin - Jumat).
                     </p>
                 </div>
                 
@@ -184,7 +199,7 @@ const saveSchedule = () => {
                         </Link>
                         <div class="text-xs sm:text-sm font-bold text-gray-800 px-3 flex items-center whitespace-nowrap">
                             <CalendarIcon class="w-3.5 h-3.5 mr-2 text-gray-500" />
-                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(6, 'day').format('DD MMM YYYY') }}
+                            {{ dayjs(currentWeekStart).format('DD MMM') }} - {{ dayjs(currentWeekStart).add(4, 'day').format('DD MMM YYYY') }}
                         </div>
                         <Link :href="getNextWeekUrl()" class="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition-colors" title="Minggu Berikutnya">
                             <ChevronRight class="w-4 h-4" />
@@ -198,27 +213,53 @@ const saveSchedule = () => {
                 </div>
             </div>
 
-            <!-- 7-Day Weekly Columns (Senin - Minggu) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3.5">
+            <!-- 5-Day Weekly Columns (Senin - Jumat) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
                 <div 
                     v-for="day in weekDates" 
                     :key="day.date" 
-                    class="bg-white rounded-xl shadow-2xs border border-gray-300 overflow-hidden flex flex-col hover:border-gray-400 transition-all duration-200"
+                    :class="[
+                        'rounded-xl border overflow-hidden flex flex-col transition-all duration-200',
+                        isDayPast(day.date, day.is_past) 
+                            ? 'bg-gray-100/80 border-gray-200 shadow-none' 
+                            : 'bg-white border-gray-300 shadow-2xs hover:border-gray-400'
+                    ]"
                 >
                     <!-- Day Column Header -->
-                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
+                    <div :class="[
+                        'px-4 py-3 border-b flex justify-between items-center',
+                        isDayPast(day.date, day.is_past) ? 'bg-gray-200/50 border-gray-200' : 'bg-gray-50 border-gray-200'
+                    ]">
                         <div>
-                            <h3 class="font-bold text-gray-900 capitalize text-sm">{{ formatDayName(day.day_name) }}</h3>
-                            <p class="text-[11px] font-medium text-gray-500">{{ dayjs(day.date).format('DD MMMM') }}</p>
+                            <div class="flex items-center space-x-1.5">
+                                <h3 :class="['font-bold capitalize text-sm', isDayPast(day.date, day.is_past) ? 'text-gray-500' : 'text-gray-900']">
+                                    {{ formatDayName(day.day_name) }}
+                                </h3>
+                                <span v-if="isDayPast(day.date, day.is_past)" class="text-[10px] font-semibold text-gray-400 bg-gray-200/80 px-1.5 py-0.5 rounded">
+                                    Lewat
+                                </span>
+                            </div>
+                            <p :class="['text-[11px] font-medium', isDayPast(day.date, day.is_past) ? 'text-gray-400' : 'text-gray-500']">
+                                {{ dayjs(day.date).format('DD MMMM') }}
+                            </p>
                         </div>
                         
                         <!-- Manage Button -->
                         <button 
+                            v-if="!isDayPast(day.date, day.is_past)"
                             @click="openModal(day.date, day.day_name, day.menus)" 
                             class="inline-flex items-center px-2.5 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer" 
                             title="Atur Menu untuk hari ini"
                         >
                             <Plus class="w-3.5 h-3.5 mr-1" />
+                            Atur
+                        </button>
+                        <button 
+                            v-else
+                            disabled
+                            class="inline-flex items-center px-2.5 py-1.5 bg-gray-200 text-gray-400 text-xs font-medium rounded-lg cursor-not-allowed border border-gray-300/40" 
+                            title="Hari sudah lewat dan tidak dapat diatur lagi"
+                        >
                             Atur
                         </button>
                     </div>
@@ -228,8 +269,11 @@ const saveSchedule = () => {
                         <!-- Empty State -->
                         <div v-if="!day.menus || day.menus.length === 0" class="h-full flex flex-col items-center justify-center text-center py-8">
                             <Utensils class="w-8 h-8 text-gray-300 mb-1.5" />
-                            <p class="text-xs text-gray-400 font-medium italic">Belum ada menu</p>
+                            <p class="text-xs text-gray-400 font-medium italic">
+                                {{ isDayPast(day.date, day.is_past) ? 'Tidak ada menu' : 'Belum ada menu' }}
+                            </p>
                             <button 
+                                v-if="!isDayPast(day.date, day.is_past)"
                                 @click="openModal(day.date, day.day_name, day.menus)"
                                 class="mt-2 text-xs font-bold text-gray-800 hover:text-black underline cursor-pointer"
                             >
@@ -238,11 +282,16 @@ const saveSchedule = () => {
                         </div>
 
                         <!-- Active Menus List -->
-                        <div v-else class="space-y-2.5">
+                        <div v-else :class="['space-y-2.5', isDayPast(day.date, day.is_past) ? 'opacity-70 grayscale-[25%]' : '']">
                             <div 
                                 v-for="menu in day.menus" 
                                 :key="menu.id" 
-                                class="p-2.5 bg-gray-50 rounded-lg border border-gray-200 flex items-start space-x-2.5 hover:bg-gray-100/70 transition-colors"
+                                :class="[
+                                    'p-2.5 rounded-lg border flex items-start space-x-2.5 transition-colors',
+                                    isDayPast(day.date, day.is_past) 
+                                        ? 'bg-gray-50/70 border-gray-200/80' 
+                                        : 'bg-gray-50 border-gray-200 hover:bg-gray-100/70'
+                                ]"
                             >
                                 <!-- Menu Photo Thumbnail -->
                                 <div class="w-10 h-10 rounded-md overflow-hidden bg-gray-200 border border-gray-200 flex items-center justify-center flex-shrink-0">
@@ -284,7 +333,7 @@ const saveSchedule = () => {
                         <!-- Menu counter footer -->
                         <div v-if="day.menus && day.menus.length > 0" class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500 font-medium">
                             <span>Total varian</span>
-                            <span class="font-bold text-gray-800">{{ day.menus.length }} menu</span>
+                            <span :class="['font-bold', isDayPast(day.date, day.is_past) ? 'text-gray-500' : 'text-gray-800']">{{ day.menus.length }} menu</span>
                         </div>
                     </div>
                 </div>

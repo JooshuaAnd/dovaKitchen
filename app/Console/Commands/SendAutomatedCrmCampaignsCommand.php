@@ -6,6 +6,8 @@ use App\Services\RfmService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
+// Artisan Command (dijadwalkan harian di routes/console.php):
+// Menjalankan pengiriman kampanye email CRM otomatis mingguan ke pelanggan aktif via RfmService -> Queue Worker.
 class SendAutomatedCrmCampaignsCommand extends Command
 {
     /**

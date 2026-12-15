@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 class BirthdayRewardController extends Controller
 {
     // 1. PROSES KLAIM KADO ULANG TAHUN OLEH PELANGGAN
+    // Dipanggil oleh: Route [POST] /birthday-reward/claim (name: birthday-reward.claim) dari Catalog/Index.vue
+    // Tujuan: Verifikasi tanggal lahir + kuota tahun ini, lalu simpan flag ke session untuk dipakai di CheckoutController.
     public function claim(Request $request)
     {
         // Mengambil data pengguna yang sedang login saat ini

@@ -16,6 +16,8 @@ import {
 } from 'lucide-vue-next';
 import Swal from 'sweetalert2';
 
+// Komponen Modal Pembayaran (dipanggil di Catalog/Index.vue setelah checkout berhasil):
+// Menampilkan total tagihan, info rekening transfer, & form upload bukti bayar langsung tanpa pindah halaman.
 const props = defineProps({
     isOpen: {
         type: Boolean,
@@ -68,6 +70,8 @@ const copyAccountNumber = (accountNumber) => {
     });
 };
 
+// Handler Submit Bukti Bayar: mengirim [POST] (FormData) ke 'payment-proof.store' (/orders/{id}/payment-proof -> PaymentProofController@store)
+// Setelah sukses -> tutup modal, tampilkan SweetAlert, lalu arahkan ke Riwayat Pesanan (/history)
 const submitPaymentProof = () => {
     if (!props.order) return;
     if (!form.payment_proof) {

@@ -4,7 +4,10 @@ import { ref } from 'vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import MenuIngredientsSelector from '@/Components/Admin/MenuIngredientsSelector.vue';
 import { ArrowLeft, Image as ImageIcon, CheckCircle } from 'lucide-vue-next';
+import { formatRupiahDigits, parseRupiahDigits } from '@/Utils/currency';
 
+// Props dari Backend: dikirim oleh MenuController@create melalui Inertia::render('Admin/Menus/Create', ['allergens' => ...])
+// Berisi seluruh master data bahan baku/alergen dari tabel 'allergens' untuk dipilih di form
 const props = defineProps({
     allergens: {
         type: Array,
@@ -12,17 +15,31 @@ const props = defineProps({
     }
 });
 
+// State Form Inertia: menampung seluruh field input yang akan dikirim ke backend saat tombol Simpan ditekan
 const form = useForm({
     name: '',
     description: '',
     price: '',
     photo: null,
     is_active: true,
-    allergen_ids: []
+    allergen_ids: [] // Array ID bahan baku terpilih, diisi lewat v-model di komponen MenuIngredientsSelector
 });
 
+// Menyimpan nilai tampilan harga berformat ribuan (contoh: "35.000") sementara form.price menyimpan angka mentah ("35000")
+const priceDisplay = ref('');
+
+// Handler input harga: bersihkan non-digit untuk form.price dan format titik ribuan untuk tampilan
+const handlePriceInput = (e) => {
+    const digits = parseRupiahDigits(e.target.value);
+    form.price = digits;
+    priceDisplay.value = formatRupiahDigits(digits);
+    e.target.value = priceDisplay.value;
+};
+
+// Menyimpan URL preview sementara di browser ketika admin memilih file foto
 const photoPreview = ref(null);
 
+// Handler saat input file foto berubah: simpan object File ke form.photo & buat preview lokal
 const handlePhotoChange = (e) => {
     const file = e.target.files[0];
     form.photo = file;
@@ -33,6 +50,8 @@ const handlePhotoChange = (e) => {
     }
 };
 
+// Handler Submit Form: mengirim request [POST] (multipart/form-data karena ada file foto)
+// ke route 'admin.menus.store' (/admin/menus) -> diproses MenuController@store -> simpan ke tabel 'menus' & 'menu_allergens'
 const submit = () => {
     form.post(route('admin.menus.store'));
 };
@@ -43,7 +62,7 @@ const submit = () => {
 
     <AdminLayout>
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <!-- Header Navigation -->
+            <!-- Header Navigation: tombol kembali [GET] ke daftar menu (admin.menus.index) -->
             <div class="mb-8 pb-4 border-b border-gray-200">
                 <Link 
                     :href="route('admin.menus.index')" 
@@ -59,7 +78,7 @@ const submit = () => {
                 </p>
             </div>
 
-            <!-- Frameless Form Flow -->
+            <!-- Form Pembuatan Menu: @submit.prevent memanggil fungsi submit() -> [POST] /admin/menus (MenuController@store) -->
             <form @submit.prevent="submit" class="space-y-8">
                 <!-- Section 1: Informasi Utama Menu -->
                     <!-- Nama Menu -->
@@ -91,11 +110,12 @@ const submit = () => {
                                 </span>
                                 <input 
                                     id="price"
-                                    v-model="form.price" 
-                                    type="number" 
+                                    :value="priceDisplay"
+                                    @input="handlePriceInput"
+                                    type="text"
+                                    inputmode="numeric"
                                     required 
-                                    placeholder="35000" 
-                                    min="0"
+                                    placeholder="35.000" 
                                     class="pl-10 block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
                                 >
                             </div>
@@ -166,6 +186,7 @@ const submit = () => {
                         <p class="text-xs text-gray-500 mt-0.5">Tandai bahan baku yang terkandung dalam menu ini agar tersaring otomatis sesuai profil diet pelanggan</p>
                     </div>
 
+                    <!-- Komponen Pemilih Bahan Baku: menghubungkan form.allergen_ids (v-model) dengan daftar props.allergens -->
                     <MenuIngredientsSelector 
                         v-model="form.allergen_ids" 
                         :allergens="allergens" 

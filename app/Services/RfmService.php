@@ -8,6 +8,10 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+// Service Analisis RFM (Recency, Frequency, Monetary) & Otomasi CRM:
+// Dipanggil oleh DashboardController, UserController, CatalogController, VoucherController, CustomerAccessController, ProfileController, & Console Commands.
+// Menghitung skor R/F/M tiap pelanggan, menentukan segmen (Loyal, Big Spender, Reguler, Baru, Tidak Aktif, Belum Belanja),
+// menyinkronkan voucher RFM, dan mengirim email Welcome/CRM Campaign.
 class RfmService
 {
     /**
@@ -499,8 +503,8 @@ class RfmService
         $minLoyalFrequency = (int) ($criteria['Pelanggan Loyal']['min_frequency'] ?? 3);
         $minBigSpenderMonetary = (float) ($criteria['Big Spender']['min_monetary'] ?? 150000);
 
-        // 1. Pelanggan Baru: Usia akun <= batas admin DAN belum ada transaksi valid (0 order)
-        if ($accountAgeDays !== null && $accountAgeDays <= $maxAccountAgeNew && (!$hasValidOrders || $frequency === null || $frequency === 0)) {
+        // 1. Pelanggan Baru: Usia akun <= batas admin DAN frekuensi transaksi <= 1x
+        if ($accountAgeDays !== null && $accountAgeDays <= $maxAccountAgeNew && (!$hasValidOrders || $frequency === null || $frequency <= 1)) {
             return $this->segmentDefinition('Pelanggan Baru');
         }
 

@@ -3,6 +3,8 @@ import { ref, computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ChefHat, Phone, MapPin, ChevronRight, CheckCircle2 } from 'lucide-vue-next';
 
+// Props dari Backend: dikirim oleh LandingPageController@__invoke (Route [GET] /)
+// Berisi daftar menu aktif minggu berjalan/depan beserta 'allergens', 'service_date', & 'service_day'
 const props = defineProps({
     menus: {
         type: Array,
@@ -10,6 +12,7 @@ const props = defineProps({
     },
 });
 
+// Helper memformat harga menjadi mata uang Rupiah (IDR)
 const formatPrice = (price) => {
     return new Intl.NumberFormat('id-ID', {
         style: 'currency',
@@ -18,15 +21,13 @@ const formatPrice = (price) => {
     }).format(price);
 };
 
-// Organize menus by day
+// Daftar tab hari (Senin-Jumat) & filter client-side menu berdasarkan hari yang dipilih
 const days = [
     { id: 'monday', label: 'Senin' },
     { id: 'tuesday', label: 'Selasa' },
     { id: 'wednesday', label: 'Rabu' },
     { id: 'thursday', label: 'Kamis' },
     { id: 'friday', label: 'Jumat' },
-    { id: 'saturday', label: 'Sabtu' },
-    { id: 'sunday', label: 'Minggu' },
 ];
 
 const selectedDay = ref('monday');
@@ -35,6 +36,7 @@ const activeDayMenus = computed(() => {
     return props.menus.filter(m => m.service_day === selectedDay.value);
 });
 
+// Helper scroll halus ke section tertentu (#home, #profile, #menu)
 const scrollTo = (id) => {
     const el = document.getElementById(id);
     if (el) {
@@ -52,9 +54,6 @@ const scrollTo = (id) => {
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex justify-between items-center gap-3">
                 <!-- Logo -->
                 <div class="flex min-w-0 items-center space-x-2 sm:space-x-3 cursor-pointer" @click="scrollTo('home')">
-                    <div class="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-red-600 rounded-full flex items-center justify-center shadow-lg shadow-red-200">
-                        <ChefHat class="w-6 h-6 sm:w-7 sm:h-7 text-white" />
-                    </div>
                     <div class="min-w-0">
                         <h1 class="text-xl sm:text-2xl font-black tracking-tight text-gray-900 leading-none whitespace-nowrap">Dova Kitchen</h1>
                         <span class="hidden sm:block text-xs font-semibold text-red-600 tracking-widest uppercase">Catering Service</span>
@@ -68,7 +67,7 @@ const scrollTo = (id) => {
                     <button @click="scrollTo('menu')" class="text-gray-600 hover:text-red-600 font-semibold transition-colors">Menu Mingguan</button>
                 </nav>
 
-                <!-- Actions -->
+                <!-- Tombol Navigasi Header: 'Masuk Admin' ([GET] /login) & 'Mulai Memesan' ([GET] /order/start) -->
                 <div class="flex shrink-0 items-center space-x-2 sm:space-x-4">
                     <Link :href="route('login')" class="text-sm sm:text-base text-gray-600 hover:text-gray-900 font-semibold">Masuk Admin</Link>
                     <Link :href="route('customer-access.start')" class="bg-gradient-to-r from-red-600 to-red-500 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-sm sm:text-base font-bold hover:shadow-lg hover:shadow-red-200 transition-all transform hover:-translate-y-0.5"><span class="sm:hidden">Pesan</span><span class="hidden sm:inline">Mulai Memesan</span></Link>
@@ -86,10 +85,6 @@ const scrollTo = (id) => {
 
             <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-28 sm:pb-40 md:pt-20 md:pb-56">
                 <div class="max-w-2xl">
-                    <div class="inline-flex items-center space-x-2 bg-white/20 backdrop-blur-md rounded-full px-3 sm:px-4 py-2 mb-5 sm:mb-6 border border-white/30 text-white">
-                        <MapPin class="w-4 h-4 text-red-400" />
-                        <span class="text-xs sm:text-sm font-medium">Melayani Area Yogyakarta & Sekitarnya</span>
-                    </div>
                     <h2 class="text-4xl sm:text-5xl md:text-7xl font-black text-white mb-5 sm:mb-6 leading-tight drop-shadow-lg">
                         Selamat Datang Di <br>
                         <span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-200">Dova Kitchen</span>
@@ -115,65 +110,47 @@ const scrollTo = (id) => {
                     <div class="w-24 h-1 bg-red-600 mx-auto rounded-full"></div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16 items-center">
-                    <div class="relative">
-                        <div class="absolute inset-0 bg-red-100 rounded-3xl transform rotate-3 scale-105 -z-10"></div>
-                        <img src="https://images.unsplash.com/photo-1577106263724-2c8e03bfe9ce?q=80&w=800&auto=format&fit=crop" alt="Chef Cooking" class="h-72 sm:h-[420px] md:h-[500px] w-full rounded-2xl sm:rounded-3xl object-cover shadow-xl sm:shadow-2xl" />
-                        
-                        <div class="absolute -bottom-6 -right-6 bg-white p-6 rounded-2xl shadow-xl border border-gray-100 hidden md:block">
-                            <div class="flex items-center space-x-4">
-                                <div class="bg-yellow-100 p-3 rounded-full text-yellow-600">
-                                    <ChefHat class="w-8 h-8" />
-                                </div>
-                                <div>
-                                    <p class="text-3xl font-black text-gray-900">5+</p>
-                                    <p class="text-sm font-semibold text-gray-500">Tahun Pengalaman</p>
-                                </div>
+                <div class="max-w-3xl mx-auto space-y-6 sm:space-y-8">
+                    <h3 class="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight text-center">Solusi Catering Sehat Tanpa Khawatir Alergi</h3>
+                    <p class="text-base sm:text-lg text-gray-600 leading-relaxed text-center">
+                        Berdiri sejak 2021, Dova Kitchen hadir untuk merevolusi industri katering dengan memberikan perhatian khusus pada diet dan alergi pelanggan. 
+                        Kami percaya bahwa makanan sehat harus tetap lezat dan aman untuk dikonsumsi semua orang.
+                    </p>
+                    
+                    <ul class="space-y-4 sm:space-y-5">
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 mt-1">
+                                <CheckCircle2 class="w-6 h-6 text-red-500" />
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="space-y-6 sm:space-y-8">
-                        <h3 class="text-2xl sm:text-3xl font-bold text-gray-900 leading-tight">Solusi Catering Sehat Tanpa Khawatir Alergi</h3>
-                        <p class="text-base sm:text-lg text-gray-600 leading-relaxed">
-                            Berdiri sejak 2021, Dova Kitchen hadir untuk merevolusi industri katering dengan memberikan perhatian khusus pada diet dan alergi pelanggan. Kami percaya bahwa makanan sehat harus tetap lezat dan aman untuk dikonsumsi semua orang.
-                        </p>
-                        
-                        <ul class="space-y-4 sm:space-y-5">
-                            <li class="flex items-start">
-                                <div class="flex-shrink-0 mt-1">
-                                    <CheckCircle2 class="w-6 h-6 text-green-500" />
-                                </div>
-                                <div class="ml-4">
-                                    <h4 class="text-lg sm:text-xl font-bold text-gray-900">Filter Alergen Otomatis</h4>
-                                    <p class="mt-1 text-sm sm:text-base text-gray-600">Sistem pintar kami memberi peringatan untuk menu yang mengandung bahan pantangan Anda.</p>
-                                </div>
-                            </li>
-                            <li class="flex items-start">
-                                <div class="flex-shrink-0 mt-1">
-                                    <CheckCircle2 class="w-6 h-6 text-green-500" />
-                                </div>
-                                <div class="ml-4">
-                                    <h4 class="text-lg sm:text-xl font-bold text-gray-900">Bahan Segar Premium</h4>
-                                    <p class="mt-1 text-sm sm:text-base text-gray-600">Hanya menggunakan sayuran organik dan daging pilihan terbaik dari peternakan lokal.</p>
-                                </div>
-                            </li>
-                            <li class="flex items-start">
-                                <div class="flex-shrink-0 mt-1">
-                                    <CheckCircle2 class="w-6 h-6 text-green-500" />
-                                </div>
-                                <div class="ml-4">
-                                    <h4 class="text-lg sm:text-xl font-bold text-gray-900">Higienis & Profesional</h4>
-                                    <p class="mt-1 text-sm sm:text-base text-gray-600">Dapur berstandar internasional yang menjamin kebersihan di setiap proses memasak.</p>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
+                            <div class="ml-4">
+                                <h4 class="text-lg sm:text-xl font-bold text-gray-900">Filter Alergen Otomatis</h4>
+                                <p class="mt-1 text-sm sm:text-base text-gray-600">Sistem pintar kami memberi peringatan untuk menu yang mengandung bahan pantangan Anda.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 mt-1">
+                                <CheckCircle2 class="w-6 h-6 text-red-500" />
+                            </div>
+                            <div class="ml-4">
+                                <h4 class="text-lg sm:text-xl font-bold text-gray-900">Bahan Segar Premium</h4>
+                                <p class="mt-1 text-sm sm:text-base text-gray-600">Hanya menggunakan sayuran organik dan daging pilihan terbaik dari peternakan lokal.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 mt-1">
+                                <CheckCircle2 class="w-6 h-6 text-red-500" />
+                            </div>
+                            <div class="ml-4">
+                                <h4 class="text-lg sm:text-xl font-bold text-gray-900">Higienis & Profesional</h4>
+                                <p class="mt-1 text-sm sm:text-base text-gray-600">Dapur berstandar internasional yang menjamin kebersihan di setiap proses memasak.</p>
+                            </div>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </section>
 
-        <!-- 3. Menu Card Carousel / Grid -->
+        <!-- 3. Katalog Preview Menu Mingguan: menampilkan props.menus per tab hari + relasi alergen -->
         <section id="menu" class="py-16 sm:py-24 bg-gray-50">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center mb-8 sm:mb-12">
@@ -233,6 +210,7 @@ const scrollTo = (id) => {
                     <p class="text-gray-500 mt-2">Menu untuk hari ini belum tersedia.</p>
                 </div>
 
+                <!-- Tombol CTA bawah: mengarahkan pengunjung ke portal mulai memesan ([GET] /order/start -> CustomerAccessController@start) -->
                 <div class="mt-10 sm:mt-16 text-center">
                     <Link :href="route('customer-access.start')" class="inline-flex w-full sm:w-auto justify-center items-center bg-gray-900 text-white px-8 sm:px-10 py-3.5 sm:py-4 rounded-full font-black text-base sm:text-lg hover:bg-gray-800 transition-colors shadow-xl">
                         Pesan Menu Sekarang <ChevronRight class="w-5 h-5 ml-2" />

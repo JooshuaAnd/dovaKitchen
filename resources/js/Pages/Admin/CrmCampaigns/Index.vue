@@ -30,6 +30,9 @@ import {
 } from 'lucide-vue-next';
 import Swal from 'sweetalert2';
 
+// Props dari CrmCampaignController@index ([GET] /admin/crm-campaigns):
+// - campaigns: daftar 6 segmen RFM beserta template pesan, pelanggan di segmen tsb, & voucher terpasang
+// - allVoucherTemplates: semua template voucher aktif untuk modal pilih voucher
 const props = defineProps({
     campaigns: {
         type: Array,
@@ -60,6 +63,7 @@ props.campaigns.forEach(c => {
     });
 });
 
+// Handler Simpan Pesan Segmen: kirim [PUT] ke /admin/crm-campaigns/{id} (CrmCampaignController@update)
 const saveCampaign = (campaignId) => {
     forms.value[campaignId].put(`/admin/crm-campaigns/${campaignId}`, {
         preserveScroll: true,
@@ -91,6 +95,7 @@ const closeVoucherModal = () => {
     activeVoucherModalSegment.value = null;
 };
 
+// Handler Hubungkan Voucher: kirim [POST] ke /admin/crm-campaigns/{id}/attach-voucher (CrmCampaignController@attachVoucher)
 const attachVoucher = (campaignId, voucherTemplateId) => {
     router.post(`/admin/crm-campaigns/${campaignId}/attach-voucher`, {
         voucher_template_id: voucherTemplateId
@@ -110,6 +115,7 @@ const attachVoucher = (campaignId, voucherTemplateId) => {
     });
 };
 
+// Handler Lepas Voucher: kirim [POST] ke /admin/crm-campaigns/{voucher.id}/detach-voucher (CrmCampaignController@detachVoucher)
 const detachVoucher = (voucher) => {
     Swal.fire({
         title: 'Lepas Voucher ini?',
@@ -139,6 +145,7 @@ const detachVoucher = (voucher) => {
 };
 
 const broadcastingId = ref(null);
+// Handler Broadcast 1 Segmen: kirim [POST] ke /admin/crm-campaigns/{id}/broadcast (CrmCampaignController@broadcast -> antrean Job)
 const broadcastSegment = (campaign) => {
     Swal.fire({
         title: `Kirim Email CRM ke ${campaign.segment_name}?`,
@@ -169,6 +176,7 @@ const broadcastSegment = (campaign) => {
 };
 
 const isBroadcastingAll = ref(false);
+// Handler Broadcast Semua Segmen: kirim [POST] ke /admin/crm-campaigns/broadcast-all (CrmCampaignController@broadcastAll)
 const broadcastAll = () => {
     Swal.fire({
         title: 'Kirim Email CRM ke SELURUH Pelanggan Ber-email?',
@@ -200,6 +208,7 @@ const broadcastAll = () => {
 
 // Send directly to individual customer
 const sendingUserId = ref(null);
+// Handler Kirim Email ke 1 Pelanggan: kirim [POST] ke /admin/crm-campaigns/{id}/send-user/{userId} (CrmCampaignController@sendToUser)
 const sendToCustomer = (campaign, customer) => {
     if (!customer.email) {
         Swal.fire({
@@ -489,7 +498,7 @@ const getBadgeClasses = (segment) => {
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:bg-gray-50 hover:border-emerald-600 text-[11px] font-bold text-gray-700 hover:text-emerald-800 shadow-2xs transition-colors cursor-pointer"
                                 >
                                     <Plus class="w-3.5 h-3.5 text-emerald-700" />
-                                    + Hubungkan Voucher
+                                    Hubungkan Voucher
                                 </button>
                             </div>
 

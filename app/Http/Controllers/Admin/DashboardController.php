@@ -13,19 +13,22 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
+// Controller Dashboard Admin: menangani [GET] /admin (name: admin.dashboard) -> Admin/Dashboard/Index.vue
+// Menggabungkan ringkasan finansial, target operasional dapur minggu ini, kesehatan RFM pelanggan, & insight teratas.
 class DashboardController extends Controller
 {
     public function __construct(private RfmService $rfmService)
     {
     }
 
+    // [GET] /admin (admin.dashboard): kumpulkan 4 kelompok metrik utama lalu kirim ke Inertia
     public function index()
     {
         $now = Carbon::now('Asia/Jakarta');
         $todayStr = $now->toDateString();
         $tomorrowStr = $now->copy()->addDay()->toDateString();
         $startOfWeek = $now->copy()->startOfWeek();
-        $endOfWeek = $startOfWeek->copy()->addDays(6);
+        $endOfWeek = $startOfWeek->copy()->addDays(4);
         $startOfMonth = $now->copy()->startOfMonth();
 
         // 1. Finansial & Arus Kas (Hanya pesanan berstatus paid & awaiting_verification)
@@ -203,6 +206,7 @@ class DashboardController extends Controller
                 'items_count' => (int) $o->orderItems->sum('portion_quantity'),
             ]);
 
+        // Kirim ke frontend Vue: resources/js/Pages/Admin/Dashboard/Index.vue
         return Inertia::render('Admin/Dashboard/Index', [
             'financials' => $financials,
             'kitchen' => $kitchen,

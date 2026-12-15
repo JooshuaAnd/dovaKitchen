@@ -2,16 +2,19 @@
 import { Head, useForm, Link } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 
+// Props dari ProfileController@edit ([GET] /profile): data akun pelanggan yang sedang login
 const props = defineProps({
     user: Object,
 });
 
+// State form Inertia untuk memperbarui nama, email, & tanggal lahir
 const profileForm = useForm({
     name: props.user.name,
     email: props.user.email || '',
     date_of_birth: props.user.date_of_birth ? props.user.date_of_birth.substring(0, 10) : '',
 });
 
+// Handler Submit: mengirim [PUT] ke route 'profile.update' (/profile -> ProfileController@update)
 const updateProfile = () => {
     profileForm.put(route('profile.update'), {
         preserveScroll: true,
@@ -29,7 +32,7 @@ const updateProfile = () => {
 
             <div class="space-y-6">
                 
-                <!-- Dietary Shortcut -->
+                <!-- Pintasan Pengaturan Alergen: link [GET] ke halaman /dietary-setup (DietarySetup.vue) -->
                 <div class="bg-blue-50 rounded-2xl p-6 border border-blue-100 flex items-center justify-between">
                     <div>
                         <h2 class="text-lg font-bold text-blue-900">Preferensi Diet</h2>
@@ -44,6 +47,7 @@ const updateProfile = () => {
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
                     <h2 class="text-xl font-bold text-gray-900 mb-6">Informasi Profil</h2>
                     
+                    <!-- Form Edit Profil -> [PUT] /profile (ProfileController@update) -->
                     <form @submit.prevent="updateProfile" class="space-y-6 max-w-xl">
                         <div>
                             <label for="profile-name" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
@@ -96,7 +100,7 @@ const updateProfile = () => {
                                 id="profile-date-of-birth"
                                 v-model="profileForm.date_of_birth"
                                 type="date"
-                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none"
+                                class="block w-full max-w-full box-border min-w-0 appearance-none border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none [color-scheme:light]"
                             >
                             <p class="text-xs text-gray-500 mt-1">Digunakan untuk klaim kado voucher ulang tahun 20%.</p>
                             <div v-if="profileForm.errors.date_of_birth" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.date_of_birth }}</div>

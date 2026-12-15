@@ -10,6 +10,7 @@ use Inertia\Inertia;
 class ProfileController extends Controller
 {
     // 1. MENAMPILKAN HALAMAN PROFIL KUSTOMER
+    // Dipanggil oleh: Route [GET] /profile (name: profile.edit) -> merender Customer/Profile/Edit.vue
     public function edit(Request $request)
     {
         // Membuka halaman Vue (Customer/Profile/Edit) 
@@ -20,6 +21,8 @@ class ProfileController extends Controller
     }
 
     // 2. MEMPERBARUI DATA INFORMASI PROFIL
+    // Dipanggil oleh: Route [PUT] /profile (name: profile.update) dari form di Customer/Profile/Edit.vue
+    // Jika user baru mengisi email untuk pertama kali, otomatis memicu Welcome Campaign via RfmService.
     public function update(Request $request)
     {
         // Mengambil objek model pengguna yang sedang aktif (login)

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 class LandingPageController extends Controller
 {
     // 1. MENAMPILKAN HALAMAN UTAMA (LANDING PAGE) UNTUK PUBLIK
+    // Dipanggil oleh: Route [GET] / (name: home) di routes/web.php
     // Fungsi __invoke() ini adalah "Single Action Controller" (Pengontrol Aksi Tunggal)
     // yang berarti controller ini hanya punya satu fungsi utama saat dipanggil oleh route.
     public function __invoke(Request $request)
@@ -18,10 +19,14 @@ class LandingPageController extends Controller
         // Mendapatkan waktu saat ini menggunakan zona waktu Jakarta
         $now = Carbon::now('Asia/Jakarta');
         
-        // Menentukan rentang tanggal untuk minggu yang sedang berjalan saat ini
-        // (Dimulai dari hari Senin sampai hari Minggu)
-        $startOfWeek = $now->copy()->startOfWeek();
-        $endOfWeek = $startOfWeek->copy()->addDays(6);
+        // Menentukan rentang tanggal untuk minggu yang sedang berjalan / minggu depan jika akhir pekan
+        // (Dimulai dari hari Senin sampai hari Jumat)
+        if ($now->isWeekend() || ($now->isFriday() && $now->hour >= 17)) {
+            $startOfWeek = $now->copy()->addWeek()->startOfWeek();
+        } else {
+            $startOfWeek = $now->copy()->startOfWeek();
+        }
+        $endOfWeek = $startOfWeek->copy()->addDays(4);
 
         // 2. MENGAMBIL JADWAL MENU MINGGU INI DARI DATABASE
         $dailyMenus = DailyMenu::with('menu.allergens') // Ambil jadwal harian berserta detail menu dan relasi alerginya
@@ -51,7 +56,7 @@ class LandingPageController extends Controller
         }
 
         // 4. MENGIRIM DATA KE TAMPILAN FRONTEND (VUE.JS)
-        // Menampilkan komponen Vue 'Public/Landing' dan mengirimkan daftar menu ke sana
+        // Menampilkan komponen Vue resources/js/Pages/Public/Landing.vue dan mengirimkan props 'menus' ke sana
         return Inertia::render('Public/Landing', [
             'menus' => $menus,
         ]);

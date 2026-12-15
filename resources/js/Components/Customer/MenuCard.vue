@@ -1,6 +1,9 @@
 <script setup>
 import { Minus, Plus, TriangleAlert, Utensils, Tag, Flame } from 'lucide-vue-next';
 
+// Komponen Kartu Menu di Catalog/Index.vue:
+// Menampilkan info menu, badge peringatan pantangan/alergi (dari is_recommended & dietary_warnings),
+// status cut-off (is_orderable), dan tombol Tambah / (+) (-) yang memancarkan event ke Catalog/Index.vue.
 const props = defineProps({
     menu: {
         type: Object,
@@ -14,6 +17,7 @@ const props = defineProps({
 
 const emit = defineEmits(['increment', 'decrement']);
 
+// Memformat harga menu ke format Rupiah
 const formattedPrice = new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',

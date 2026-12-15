@@ -4,6 +4,9 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { ChefHat, ChevronDown, ChevronUp } from 'lucide-vue-next';
 import AllergenBadge from '@/Components/Customer/AllergenBadge.vue';
 
+// Props dari route GET /dietary-setup (routes/web.php):
+// - allergens: daftar semua bahan/alergen dari tabel 'allergens'
+// - userAllergens: alergen yang sudah pernah dipilih pelanggan ini
 const props = defineProps({
     allergens: {
         type: Array,
@@ -15,11 +18,12 @@ const props = defineProps({
     }
 });
 
+// State form Inertia berisi array ID alergen pilihan pelanggan
 const form = useForm({
     allergen_ids: props.userAllergens.map(a => a.id) || [],
 });
 
-// Group allergens by category
+// Mengelompokkan daftar alergen berdasarkan kategori untuk ditampilkan sebagai dropdown terpisah
 const groupedAllergens = computed(() => {
     return props.allergens.reduce((acc, allergen) => {
         if (!acc[allergen.category]) {
@@ -62,6 +66,7 @@ const getSelectedItems = (items) => {
     return items.filter(item => form.allergen_ids.includes(item.id));
 };
 
+// Menambah/menghapus ID alergen di form.allergen_ids saat checkbox atau chip diklik
 const toggleAllergen = (allergen) => {
     const index = form.allergen_ids.indexOf(allergen.id);
     if (index === -1) {
@@ -71,6 +76,8 @@ const toggleAllergen = (allergen) => {
     }
 };
 
+// Handler Submit: mengirim [POST] ke route 'dietary-profile.update' (/dietary-profile -> DietaryProfileController@update)
+// untuk menyimpan relasi 'user_allergens' lalu otomatis redirect ke Katalog (/catalog)
 const submit = () => {
     form.post(route('dietary-profile.update'), {
         preserveScroll: true,

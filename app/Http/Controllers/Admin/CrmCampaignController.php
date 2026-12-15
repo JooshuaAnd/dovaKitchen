@@ -12,12 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
+// Controller Kampanye CRM: mengatur pesan email per segmen RFM, melampirkan voucher, & dispatch pengiriman massal via Queue Job.
 class CrmCampaignController extends Controller
 {
     public function __construct(private RfmService $rfmService)
     {
     }
 
+    // [GET] /admin/crm-campaigns (admin.crm-campaigns.index):
+    // Mengambil aturan segmen dari 'rfm_segment_criteria', kelompokkan pelanggan via RfmService, & kirim ke Admin/CrmCampaigns/Index.vue
     public function index()
     {
         $now = Carbon::now('Asia/Jakarta');
@@ -88,6 +91,7 @@ class CrmCampaignController extends Controller
         ]);
     }
 
+    // [PUT] /admin/crm-campaigns/{id} (admin.crm-campaigns.update): simpan perubahan teks pesan rayuan di tabel 'rfm_segment_criteria'
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
@@ -105,6 +109,7 @@ class CrmCampaignController extends Controller
         return back()->with('success', 'Pesan rayuan CRM untuk segmen berhasil diperbarui.');
     }
 
+    // [POST] /admin/crm-campaigns/{id}/attach-voucher: ubah segmen template voucher agar ikut terkirim dalam kampanye segmen ini
     public function attachVoucher(Request $request, $id)
     {
         $validated = $request->validate([
@@ -124,6 +129,7 @@ class CrmCampaignController extends Controller
         return back()->with('success', "Voucher '{$template->title}' berhasil dihubungkan ke segmen {$segmentCriteria->segment_name}.");
     }
 
+    // [POST] /admin/crm-campaigns/{voucherTemplate}/detach-voucher: lepas keterkaitan template voucher dari segmen
     public function detachVoucher(Request $request, VoucherTemplate $voucherTemplate)
     {
         $oldSegment = $voucherTemplate->rfm_segment;
@@ -134,6 +140,7 @@ class CrmCampaignController extends Controller
         return back()->with('success', "Voucher '{$voucherTemplate->title}' berhasil dilepas dari segmen {$oldSegment}.");
     }
 
+    // [POST] /admin/crm-campaigns/{id}/broadcast: antrekan pengiriman email ke semua pelanggan ber-email di 1 segmen (via SendCrmSegmentCampaignJob)
     public function broadcast(Request $request, $id)
     {
         $segmentCriteria = DB::table('rfm_segment_criteria')->where('id', $id)->first();
@@ -168,6 +175,7 @@ class CrmCampaignController extends Controller
         return back()->with('success', "Kampanye email berhasil dijadwalkan ke {$dispatchedCount} pelanggan di antrean background worker.");
     }
 
+    // [POST] /admin/crm-campaigns/broadcast-all: antrekan pengiriman email kampanye ke seluruh pelanggan ber-email di semua segmen
     public function broadcastAll(Request $request)
     {
         $now = Carbon::now('Asia/Jakarta');
@@ -199,6 +207,7 @@ class CrmCampaignController extends Controller
         return back()->with('success', "Total {$dispatchedCount} email kampanye berhasil dijadwalkan ke seluruh segmen di antrean background worker.");
     }
 
+    // [POST] /admin/crm-campaigns/{id}/send-user/{user}: antrekan pengiriman email CRM ke 1 pelanggan spesifik
     public function sendToUser(Request $request, $id, User $user)
     {
         $segmentCriteria = DB::table('rfm_segment_criteria')->where('id', $id)->first();

@@ -16,6 +16,7 @@ import {
     AlertCircle
 } from 'lucide-vue-next';
 
+// Props dari OrderHistoryController@index ([GET] /history): daftar pesanan user beserta item & menu
 const props = defineProps({
     orders: {
         type: Array,
@@ -23,7 +24,7 @@ const props = defineProps({
     }
 });
 
-// Selected order for receipt modal
+// State modal detail struk transaksi untuk pesanan yang diklik
 const selectedOrder = ref(null);
 const isReceiptModalOpen = ref(false);
 
@@ -37,11 +38,12 @@ const closeReceipt = () => {
     selectedOrder.value = null;
 };
 
+// Cetak struk menggunakan fungsi print bawaan browser
 const printReceipt = () => {
     window.print();
 };
 
-// Filter tab
+// Filter tab status pembayaran di client-side (Semua / Belum Bayar / Menunggu Verifikasi / Lunas)
 const activeTab = ref('all');
 const filteredOrders = computed(() => {
     if (activeTab.value === 'all') return props.orders;

@@ -11,6 +11,8 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\URL;
 
+// Mailable Email Notifikasi Voucher RFM (dipanggil oleh VoucherController & RfmService):
+// Merender template Blade 'resources/views/emails/rfm-voucher.blade.php' disertai link login otomatis + auto-klaim kode voucher.
 class RfmVoucherMail extends Mailable
 {
     use Queueable, SerializesModels;
@@ -44,12 +46,7 @@ class RfmVoucherMail extends Mailable
 
     protected function resolveBaseUrl(): string
     {
-        // 1. If currently in a web request with an external host, use it
-        if (request() && request()->getHost() && !in_array(request()->getHost(), ['localhost', '127.0.0.1'])) {
-            return request()->schemeAndHttpHost();
-        }
-
-        // 2. If Cloudflare tunnel is running locally, dynamically detect its active public URL
+        // 1. If Cloudflare tunnel is running locally, dynamically detect its active public URL
         try {
             $ctx = stream_context_create(['http' => ['timeout' => 0.4]]);
             $tunnelJson = @file_get_contents('http://127.0.0.1:20241/quicktunnel', false, $ctx);
@@ -60,6 +57,11 @@ class RfmVoucherMail extends Mailable
                 }
             }
         } catch (\Throwable $e) {}
+
+        // 2. If currently in a web request with an external host, use it
+        if (!app()->runningInConsole() && request() && request()->getHost() && !in_array(request()->getHost(), ['localhost', '127.0.0.1'])) {
+            return request()->schemeAndHttpHost();
+        }
 
         // 3. Fallback to configured APP_URL
         return rtrim(config('app.url'), '/');

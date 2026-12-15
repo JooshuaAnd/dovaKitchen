@@ -9,6 +9,8 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
+// Mailable Email Struk Pesanan (dipanggil oleh PaymentProofController@store & OrderVerificationController@update):
+// Merender template Blade 'resources/views/emails/order-receipt.blade.php' saat bukti bayar diterima atau pesanan di-ACC lunas.
 class OrderReceiptMail extends Mailable
 {
     use Queueable, SerializesModels;

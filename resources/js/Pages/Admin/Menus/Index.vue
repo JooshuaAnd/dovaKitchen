@@ -17,6 +17,8 @@ import {
 import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
 
+// Props dari Backend: dikirim oleh MenuController@index melalui Inertia::render('Admin/Menus/Index', ['menus' => $menus])
+// Berisi array menu beserta relasi 'allergens', 'orders_count', dan 'total_portions'
 const props = defineProps({
     menus: {
         type: Array,
@@ -24,14 +26,15 @@ const props = defineProps({
     }
 });
 
+// Helper form Inertia kosong, dipakai untuk mengirim request DELETE ke backend saat menghapus menu
 const form = useForm({});
 
-// Search & Pagination State
+// State frontend untuk fitur pencarian dan pagination tabel (diolah di browser tanpa query ulang ke server)
 const searchQuery = ref('');
 const perPage = ref(10);
 const currentPage = ref(1);
 
-// Currency Formatter
+// Helper format angka harga menjadi format mata uang Rupiah (IDR)
 const formatPrice = (price) => {
     if (!price && price !== 0) return '-';
     return new Intl.NumberFormat('id-ID', {
@@ -41,7 +44,7 @@ const formatPrice = (price) => {
     }).format(price);
 };
 
-// Filtered Menus
+// Blok Filter Pencarian: menyaring daftar props.menus berdasarkan nama, deskripsi, atau nama bahan/alergen
 const filteredMenus = computed(() => {
     let result = [...props.menus];
 
@@ -59,7 +62,7 @@ const filteredMenus = computed(() => {
     return result;
 });
 
-// Paginated Menus
+// Blok Pagination Client-Side: menghitung jumlah halaman dan memotong array filteredMenus sesuai perPage & currentPage
 const totalPages = computed(() => {
     if (perPage.value === 'all') return 1;
     return Math.max(1, Math.ceil(filteredMenus.value.length / Number(perPage.value)));
@@ -83,7 +86,8 @@ const endItemIndex = computed(() => {
     return Math.min(currentPage.value * Number(perPage.value), filteredMenus.value.length);
 });
 
-// Delete Menu with SweetAlert2 Confirmation
+// Blok Hapus Menu: tampilkan konfirmasi SweetAlert2, lalu jika disetujui kirim request [DELETE]
+// ke route 'admin.menus.destroy' (/admin/menus/{id}) -> diproses MenuController@destroy -> hapus di tabel 'menus'
 const confirmDeleteMenu = (menu) => {
     Swal.fire({
         title: 'Hapus Menu?',
@@ -145,7 +149,7 @@ const confirmDeleteMenu = (menu) => {
                     </p>
                 </div>
 
-                <!-- Add Menu Button -->
+                <!-- Tombol Tambah Menu: navigasi Inertia [GET] ke route 'admin.menus.create' (/admin/menus/create -> MenuController@create -> Create.vue) -->
                 <Link 
                     :href="route('admin.menus.create')" 
                     class="inline-flex items-center px-4 py-2.5 bg-gray-900 hover:bg-black text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all cursor-pointer"
@@ -223,6 +227,7 @@ const confirmDeleteMenu = (menu) => {
                                 </th>
                             </tr>
                         </thead>
+                        <!-- Loop baris tabel dari hasil pagination (paginatedMenus) -->
                         <tbody class="bg-white divide-y divide-gray-200">
                             <tr 
                                 v-for="menu in paginatedMenus" 
@@ -262,7 +267,7 @@ const confirmDeleteMenu = (menu) => {
                                     </span>
                                 </td>
 
-                                <!-- Allergen / Ingredients List -->
+                                <!-- Kolom Bahan Baku / Pantangan: menampilkan data relasi 'menu.allergens' dari tabel pivot 'menu_allergens' -->
                                 <td class="px-6 py-4">
                                     <div class="flex flex-wrap gap-1.5 max-w-md">
                                         <span 
@@ -281,7 +286,7 @@ const confirmDeleteMenu = (menu) => {
                                     </div>
                                 </td>
 
-                                <!-- Total Pembelian -->
+                                <!-- Kolom Total Pembelian: menampilkan hasil agregasi withCount('orders_count') & withSum('total_portions') dari MenuController@index -->
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex flex-col">
                                         <span class="inline-flex items-center gap-1.5 text-xs font-bold" :class="Number(menu.orders_count) > 0 ? 'text-gray-900' : 'text-gray-400'">
@@ -294,10 +299,10 @@ const confirmDeleteMenu = (menu) => {
                                     </div>
                                 </td>
 
-                                <!-- Actions -->
+                                <!-- Kolom Aksi: Edit (GET) & Hapus (DELETE) -->
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="flex items-center justify-end space-x-2">
-                                        <!-- Edit -->
+                                        <!-- Tombol Edit: navigasi Inertia [GET] ke route 'admin.menus.edit' (/admin/menus/{id}/edit -> MenuController@edit -> Edit.vue) -->
                                         <Link 
                                             :href="route('admin.menus.edit', menu.id)" 
                                             class="p-2 text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors shadow-2xs" 
@@ -306,7 +311,7 @@ const confirmDeleteMenu = (menu) => {
                                             <Edit2 class="w-4 h-4" />
                                         </Link>
 
-                                        <!-- Delete -->
+                                        <!-- Tombol Hapus: memanggil confirmDeleteMenu(menu) yang mengirim request [DELETE] ke /admin/menus/{id} -->
                                         <button 
                                             @click="confirmDeleteMenu(menu)" 
                                             class="p-2 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors shadow-2xs cursor-pointer" 

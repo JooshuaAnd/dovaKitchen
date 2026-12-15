@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
 class CheckoutController extends Controller
 {
     // 1. PROSES PEMBUATAN PESANAN (CHECKOUT)
+    // Dipanggil oleh: Route [POST] /checkout (name: checkout.store) dari CartDrawer di Catalog/Index.vue
+    // Tujuan: Validasi item & jadwal (Senin-Jumat), hitung total + diskon 1 voucher, lalu simpan ke tabel 'orders' & 'order_items'.
     public function store(Request $request)
     {
         // Memvalidasi data keranjang belanja yang dikirim dari frontend
@@ -23,6 +25,15 @@ class CheckoutController extends Controller
             'items.*.portion_quantity' => ['required', 'integer', 'min:1'], // Jumlah porsi minimal 1
             'dietary_warnings_confirmed' => ['nullable', 'boolean'],
         ]);
+
+        foreach ($validated['items'] as $item) {
+            $serviceDate = \Carbon\Carbon::parse($item['service_date'], 'Asia/Jakarta');
+            if ($serviceDate->isWeekend()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'items' => 'Pemesanan hanya tersedia untuk hari layanan Senin sampai Jumat.',
+                ]);
+            }
+        }
 
         $userAllergenIds = $request->user()->allergens()->pluck('allergens.id');
         $hasDietaryConflict = $userAllergenIds->isNotEmpty() && Menu::query()
@@ -160,6 +171,8 @@ class CheckoutController extends Controller
         });
     }
 
+    // 2. MENERAPKAN VOUCHER KE PESANAN YANG SUDAH ADA (PENDING PAYMENT)
+    // Dipanggil oleh: Route [PUT] /orders/{order}/voucher (name: orders.voucher.apply) dari Customer/Checkout/Payment.vue
     public function applyVoucher(Request $request, Order $order)
     {
         abort_unless($order->user_id === $request->user()->id, 403);

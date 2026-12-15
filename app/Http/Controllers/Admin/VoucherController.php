@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
+// Controller Manajemen Voucher & Kriteria RFM:
+// Mengelola template voucher per segmen RFM, penerbitan voucher ke pelanggan, dan pengaturan ambang batas segmen RFM.
 class VoucherController extends Controller
 {
     private const RFM_SEGMENTS = [
@@ -37,6 +39,7 @@ class VoucherController extends Controller
     {
     }
 
+    // [GET] /admin/vouchers (admin.vouchers.index): hapus template/voucher kedaluwarsa, lalu tampilkan Admin/Vouchers/Index.vue
     public function index(Request $request)
     {
         $selectedSegment = $request->query('rfm_segment');
@@ -62,6 +65,7 @@ class VoucherController extends Controller
         ]);
     }
 
+    // [POST] /admin/vouchers (admin.vouchers.store): simpan template voucher baru per segmen RFM ke tabel 'voucher_templates'
     public function storeSegment(Request $request)
     {
         $validated = $request->validate([
@@ -84,6 +88,8 @@ class VoucherController extends Controller
         return back()->with('success', "Template voucher untuk segmen {$validated['rfm_segment']} berhasil dibuat.");
     }
 
+    // [POST] /admin/users/{user}/vouchers/{voucherTemplate} (admin.users.vouchers.assign):
+    // Dipanggil dari UserDetailModal.vue -> validasi kecocokan segmen RFM -> buat voucher unik di tabel 'vouchers' + kirim email RfmVoucherMail
     public function assignTemplate(User $user, VoucherTemplate $voucherTemplate)
     {
         abort_if($voucherTemplate->valid_until->isPast(), 422, 'Template voucher sudah kedaluwarsa.');
@@ -129,6 +135,7 @@ class VoucherController extends Controller
     /**
      * Issue a new personalized CRM voucher for a customer based on RFM insights.
      */
+    // [POST] /admin/users/{user}/vouchers (admin.users.vouchers.store): terbitkan voucher custom langsung ke 1 pelanggan
     public function store(Request $request, User $user)
     {
         $validated = $request->validate([
@@ -171,6 +178,7 @@ class VoucherController extends Controller
     /**
      * Delete an unused voucher.
      */
+    // [DELETE] /admin/vouchers/{voucher} (admin.vouchers.destroy): hapus voucher pelanggan yang belum dipakai
     public function destroy(Voucher $voucher)
     {
         if ($voucher->is_used) {
@@ -182,6 +190,7 @@ class VoucherController extends Controller
         return redirect()->back()->with('success', 'Voucher berhasil dibatalkan dan dihapus.');
     }
 
+    // [DELETE] /admin/voucher-templates/{voucherTemplate} (admin.voucher-templates.destroy): hapus template voucher dari halaman Vouchers/Index.vue
     public function destroyTemplate(VoucherTemplate $voucherTemplate)
     {
         $voucherTemplate->delete();
@@ -189,6 +198,7 @@ class VoucherController extends Controller
         return back()->with('success', 'Template voucher berhasil dihapus.');
     }
 
+    // [PUT] /admin/vouchers/criteria/{criterion} (admin.vouchers.criteria.update): ubah aturan ambang batas segmen di tabel 'rfm_segment_criteria'
     public function updateCriteria(Request $request, \App\Models\RfmSegmentCriterion $criterion)
     {
         $validated = $request->validate([

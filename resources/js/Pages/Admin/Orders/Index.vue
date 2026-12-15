@@ -29,6 +29,8 @@ import 'sweetalert2/dist/sweetalert2.min.css';
 
 dayjs.locale('id');
 
+// Props dari OrderVerificationController@index ([GET] /admin/orders):
+// Berisi daftar order berstatus awaiting_verification, paid, & rejected lengkap dengan relasi user.allergens & order_items.menu
 const props = defineProps({
     orders: {
         type: Array,
@@ -36,6 +38,7 @@ const props = defineProps({
     }
 });
 
+// State form Inertia untuk mengirim status verifikasi ('paid' atau 'rejected') ke backend
 const form = useForm({
     status: ''
 });
@@ -116,6 +119,8 @@ onUnmounted(() => {
     }
 });
 
+// Handler Setujui Pembayaran: mengirim [PUT] ke 'admin.orders.verify' (/admin/orders/{id}/verify -> OrderVerificationController@update)
+// dengan payload status = 'paid' -> memicu email struk & masuk ke laporan dapur
 const approveOrder = (order, closeModal = false) => {
     form.status = 'paid';
     form.put(route('admin.orders.verify', order.id), {
@@ -199,7 +204,7 @@ const getOrderTotalPortions = (order) => {
     return order.order_items.reduce((acc, item) => acc + (Number(item.portion_quantity) || 0), 0);
 };
 
-// Filtered Orders
+// Filter Orders di client-side berdasarkan status tab dan kata kunci pencarian
 const filteredOrders = computed(() => {
     let result = [...props.orders];
 
@@ -409,28 +414,28 @@ const confirmVerifyOrder = (order) => {
                     <table class="min-w-full border-collapse text-left">
                         <thead>
                             <tr class="bg-gray-50 border-b border-gray-300 text-xs font-bold text-gray-700 select-none">
-                                <th scope="col" class="py-3.5 px-3 text-center border-r border-gray-200 w-12 text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-2.5 text-center border-r border-gray-200 w-10 text-[11px] uppercase tracking-wider">
                                     No
                                 </th>
-                                <th scope="col" class="py-3.5 px-4 border-r border-gray-200 min-w-[170px] text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-3 border-r border-gray-200 text-[11px] uppercase tracking-wider whitespace-nowrap">
                                     Info Pesanan
                                 </th>
-                                <th scope="col" class="py-3.5 px-4 border-r border-gray-200 min-w-[210px] text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-3 border-r border-gray-200 text-[11px] uppercase tracking-wider">
                                     Pelanggan
                                 </th>
-                                <th scope="col" class="py-3.5 px-4 border-r border-gray-200 min-w-[200px] text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-3 border-r border-gray-200 text-[11px] uppercase tracking-wider">
                                     Menu Dipesan
                                 </th>
-                                <th scope="col" class="py-3.5 px-4 border-r border-gray-200 min-w-[150px] text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-3 border-r border-gray-200 text-[11px] uppercase tracking-wider whitespace-nowrap">
                                     Total Tagihan
                                 </th>
-                                <th scope="col" class="py-3.5 px-4 text-center border-r border-gray-200 min-w-[130px] text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-2.5 text-center border-r border-gray-200 text-[11px] uppercase tracking-wider">
                                     Bukti Transfer
                                 </th>
-                                <th scope="col" class="py-3.5 px-4 border-r border-gray-200 min-w-[160px] text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-3 border-r border-gray-200 text-[11px] uppercase tracking-wider">
                                     Status
                                 </th>
-                                <th scope="col" class="py-3.5 px-4 text-center min-w-[170px] text-[11px] uppercase tracking-wider">
+                                <th scope="col" class="py-3.5 px-3 text-center text-[11px] uppercase tracking-wider">
                                     Aksi
                                 </th>
                             </tr>
@@ -442,12 +447,12 @@ const confirmVerifyOrder = (order) => {
                                 class="hover:bg-slate-50/80 transition-colors group"
                             >
                                 <!-- No -->
-                                <td class="py-3.5 px-3 text-center border-r border-gray-200 font-medium text-gray-500">
+                                <td class="py-3.5 px-2.5 text-center border-r border-gray-200 font-medium text-gray-500">
                                     {{ (currentPage - 1) * (perPage === 'all' ? 0 : Number(perPage)) + idx + 1 }}
                                 </td>
 
                                 <!-- Info Pesanan (Order Code, Created At, Portion count) -->
-                                <td class="py-3.5 px-4 border-r border-gray-200">
+                                <td class="py-3.5 px-3 border-r border-gray-200 whitespace-nowrap">
                                     <div class="flex items-center space-x-1.5">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-bold bg-gray-100 text-gray-800 border border-gray-300">
                                             #{{ order.order_code }}
@@ -463,7 +468,7 @@ const confirmVerifyOrder = (order) => {
                                 </td>
 
                                 <!-- Customer Details (Name, Phone + WA, Email, Allergens) -->
-                                <td class="py-3.5 px-4 border-r border-gray-200">
+                                <td class="py-3.5 px-3 border-r border-gray-200">
                                     <div class="flex items-start space-x-2.5">
                                         <div class="w-8 h-8 rounded-lg bg-gray-200 flex items-center justify-center text-gray-700 font-bold text-xs shrink-0 mt-0.5">
                                             {{ (order.user?.name || 'P').charAt(0).toUpperCase() }}
@@ -507,14 +512,14 @@ const confirmVerifyOrder = (order) => {
                                 </td>
 
                                 <!-- Order Items Summary -->
-                                <td class="py-3.5 px-4 border-r border-gray-200">
+                                <td class="py-3.5 px-3 border-r border-gray-200">
                                     <div v-if="order.order_items && order.order_items.length > 0" class="space-y-1">
                                         <div 
                                             v-for="(item, itemIdx) in order.order_items.slice(0, 2)" 
                                             :key="item.id || itemIdx"
-                                            class="text-xs text-gray-800 flex items-center justify-between"
+                                            class="text-xs text-gray-800 flex items-start justify-between gap-2"
                                         >
-                                            <span class="font-medium truncate max-w-[130px]" :title="item.menu?.name">
+                                            <span class="font-medium leading-snug" :title="item.menu?.name">
                                                 {{ item.menu?.name || 'Menu Katering' }}
                                             </span>
                                             <span class="font-bold text-gray-900 bg-gray-100 px-1.5 py-0.2 rounded text-[11px] shrink-0 border border-gray-200">
@@ -536,7 +541,7 @@ const confirmVerifyOrder = (order) => {
                                 </td>
 
                                 <!-- Total Bayar & Diskon -->
-                                <td class="py-3.5 px-4 border-r border-gray-200 whitespace-nowrap">
+                                <td class="py-3.5 px-3 border-r border-gray-200 whitespace-nowrap">
                                     <div class="font-black text-sm text-gray-900">
                                         {{ formatPrice(order.total_amount) }}
                                     </div>
@@ -549,7 +554,7 @@ const confirmVerifyOrder = (order) => {
                                 </td>
 
                                 <!-- Bukti Transfer / Payment Proof -->
-                                <td class="py-3.5 px-4 text-center border-r border-gray-200 whitespace-nowrap">
+                                <td class="py-3.5 px-2.5 text-center border-r border-gray-200 whitespace-nowrap">
                                     <div v-if="order.payment_proof_path || order.payment_proof_url" class="flex flex-col items-center justify-center space-y-1.5">
                                         <!-- Thumbnail Button -->
                                         <button 
@@ -582,7 +587,7 @@ const confirmVerifyOrder = (order) => {
                                 </td>
 
                                 <!-- Status Badge -->
-                                <td class="py-3.5 px-4 border-r border-gray-200 whitespace-nowrap">
+                                <td class="py-3.5 px-3 border-r border-gray-200 whitespace-nowrap">
                                     <span 
                                         :class="[
                                             'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border',
@@ -600,14 +605,14 @@ const confirmVerifyOrder = (order) => {
                                 </td>
 
                                 <!-- Actions -->
-                                <td class="py-3.5 px-4 whitespace-nowrap text-center">
-                                    <div class="flex items-center justify-center space-x-1.5">
+                                <td class="py-3.5 px-3 whitespace-nowrap text-center">
+                                    <div class="flex flex-col items-stretch justify-center gap-1.5">
                                         <button 
                                             v-if="order.payment_status === 'awaiting_verification'"
                                             @click="approveOrder(order)" 
                                             :disabled="form.processing"
                                             type="button"
-                                            class="inline-flex items-center px-2.5 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" 
+                                            class="inline-flex items-center justify-center px-2.5 py-1.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-lg shadow-2xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" 
                                             title="Setujui Pesanan"
                                         >
                                             <CheckCircle2 class="w-3.5 h-3.5 mr-1 text-emerald-400" />
@@ -618,7 +623,7 @@ const confirmVerifyOrder = (order) => {
                                         <button 
                                             @click="openOrderDetailModal(order)"
                                             type="button"
-                                            class="inline-flex items-center px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+                                            class="inline-flex items-center justify-center px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer"
                                             title="Lihat Detail Pesanan"
                                         >
                                             <Eye class="w-3.5 h-3.5 mr-1 text-gray-500" />

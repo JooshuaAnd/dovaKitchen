@@ -4,6 +4,10 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { Ticket, Users, Trash2, Sliders, Edit, X } from 'lucide-vue-next';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 
+// Props dari VoucherController@index ([GET] /admin/vouchers):
+// - segments: daftar 6 nama segmen RFM
+// - templates: daftar template voucher dari tabel 'voucher_templates'
+// - criteria: daftar aturan ambang batas dari tabel 'rfm_segment_criteria'
 const props = defineProps({
     segments: { type: Array, default: () => [] },
     selectedSegment: { type: String, default: '' },
@@ -11,6 +15,7 @@ const props = defineProps({
     criteria: { type: Array, default: () => [] },
 });
 
+// Form Buat Template Voucher -> dikirim via [POST] ke 'admin.vouchers.store' (VoucherController@storeSegment)
 const form = useForm({
     title: '', rfm_segment: '', discount_type: 'percentage',
     discount_value: '', min_purchase: 0, valid_until: '', notes: '',
@@ -18,11 +23,12 @@ const form = useForm({
 const submit = () => form.post(route('admin.vouchers.store'), {
     onSuccess: () => form.reset(),
 });
+// Handler Hapus Template: kirim [DELETE] ke 'admin.voucher-templates.destroy' (VoucherController@destroyTemplate)
 const remove = (template) => {
     if (confirm(`Hapus template ${template.title}?`)) form.delete(route('admin.voucher-templates.destroy', template.id));
 };
 
-// Form edit kriteria segmen RFM
+// State & Form Edit Kriteria RFM -> dikirim via [PUT] ke 'admin.vouchers.criteria.update' (VoucherController@updateCriteria)
 const editingCriterion = ref(null);
 const criteriaForm = useForm({
     behavior_label: '',
@@ -62,6 +68,7 @@ const submitCriteria = () => {
 
 const formatPrice = (value) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
 const formatDate = (value) => new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value));
+// Filter Template via Query URL: kirim [GET] /admin/vouchers?rfm_segment=... ke VoucherController@index
 const rfmFilter = ref(props.selectedSegment);
 const filterTemplates = () => router.get(
     route('admin.vouchers.index'),

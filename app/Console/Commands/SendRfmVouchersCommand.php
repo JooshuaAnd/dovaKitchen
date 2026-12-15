@@ -7,6 +7,8 @@ use App\Services\RfmService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
+// Artisan Command manual/terjadwal: `php artisan rfm:send-vouchers`
+// Menyinkronkan & menerbitkan voucher RFM otomatis untuk seluruh pelanggan yang memenuhi kriteria segmen.
 class SendRfmVouchersCommand extends Command
 {
     protected $signature = 'rfm:send-vouchers';

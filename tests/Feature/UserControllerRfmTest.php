@@ -373,4 +373,102 @@ class UserControllerRfmTest extends TestCase
         $this->assertStringContainsString('Kustomer Export', $content);
         $this->assertStringContainsString('081234567890', $content);
     }
+
+    public function test_admin_can_update_customer_profile(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Dova',
+            'email' => 'admin-edit@dovakitchen.com',
+            'password' => bcrypt('password'),
+            'is_admin' => true,
+        ]);
+
+        $allergen = \App\Models\Allergen::create([
+            'name' => 'Kacang Tanah',
+            'category' => 'Kacang-kacangan',
+        ]);
+
+        $customer = User::create([
+            'name' => 'Budi Lama',
+            'phone' => '628111111111',
+            'email' => 'budi.lama@example.com',
+            'date_of_birth' => '1990-01-01',
+            'is_admin' => false,
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.users.update', $customer->id), [
+            'name' => 'Budi Baru',
+            'phone' => '0822 2222 3333',
+            'email' => 'budi.baru@example.com',
+            'date_of_birth' => '1992-05-10',
+            'allergen_ids' => [$allergen->id],
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $customer->refresh();
+        $this->assertEquals('Budi Baru', $customer->name);
+        $this->assertEquals('6282222223333', $customer->phone);
+        $this->assertEquals('budi.baru@example.com', $customer->email);
+        $this->assertEquals('1992-05-10', $customer->date_of_birth->format('Y-m-d'));
+        $this->assertTrue($customer->allergens->contains($allergen));
+    }
+
+    public function test_admin_cannot_update_customer_with_duplicate_email(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Dova',
+            'email' => 'admin-edit2@dovakitchen.com',
+            'password' => bcrypt('password'),
+            'is_admin' => true,
+        ]);
+
+        User::create([
+            'name' => 'Pelanggan Lain',
+            'phone' => '628999999999',
+            'email' => 'lain@example.com',
+            'is_admin' => false,
+        ]);
+
+        $customer = User::create([
+            'name' => 'Budi',
+            'phone' => '628111111111',
+            'email' => 'budi@example.com',
+            'is_admin' => false,
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.users.update', $customer->id), [
+            'name' => 'Budi Ganti',
+            'phone' => '08111111111',
+            'email' => 'lain@example.com',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+    }
+
+    public function test_admin_cannot_edit_admin_profile_via_users_management(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Dova',
+            'email' => 'admin-edit3@dovakitchen.com',
+            'password' => bcrypt('password'),
+            'is_admin' => true,
+        ]);
+
+        $otherAdmin = User::create([
+            'name' => 'Other Admin',
+            'email' => 'other-admin@dovakitchen.com',
+            'password' => bcrypt('password'),
+            'is_admin' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->put(route('admin.users.update', $otherAdmin->id), [
+            'name' => 'Hacked Admin',
+            'phone' => '08123456789',
+            'email' => 'other-admin@dovakitchen.com',
+        ]);
+
+        $response->assertStatus(403);
+    }
 }

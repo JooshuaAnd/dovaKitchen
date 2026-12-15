@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Allergen;
 use App\Models\User;
 use App\Models\VoucherTemplate;
 use App\Services\RfmService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class UserController extends Controller
@@ -20,6 +22,7 @@ class UserController extends Controller
     }
 
     // 1. MENAMPILKAN DAFTAR SEMUA PENGGUNA (KUSTOMER) BESERTA ANALISIS RFM & PREFERENSI BAHAN BAKU
+    // Dipanggil oleh: Route [GET] /admin/users (name: admin.users.index) -> Admin/Users/Index.vue
     public function index()
     {
         // Mengambil seluruh user non-admin (kustomer) beserta relasi pantangan dan riwayat pesanannya
@@ -47,10 +50,12 @@ class UserController extends Controller
             'users' => $analysisResult['users'],
             'summary' => $analysisResult['summary'],
             'voucherTemplates' => VoucherTemplate::orderBy('title')->get(),
+            'allergens' => Allergen::orderBy('category')->orderBy('name')->get(),
         ]);
     }
 
     // 2. EXPORT DATA REKAPAN PELANGGAN RFM KE EXCEL / CSV
+    // Dipanggil oleh: Route [GET] /admin/users/export (name: admin.users.export) -> mengunduh file .csv
     public function export(Request $request)
     {
         $users = User::where('is_admin', false)
@@ -146,7 +151,63 @@ class UserController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    // 3. MENGHAPUS DATA PENGGUNA (KUSTOMER)
+    // 3. MEMPERBARUI DATA PROFIL PENGGUNA (KUSTOMER)
+    // Dipanggil oleh: Route [PUT] /admin/users/{user} (name: admin.users.update) dari UserEditModal.vue
+    public function update(Request $request, User $user)
+    {
+        if ($user->is_admin) {
+            abort(403, 'Tidak dapat mengedit profil akun administrator di sini.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
+            'allergen_ids' => ['nullable', 'array'],
+            'allergen_ids.*' => ['exists:allergens,id'],
+        ], [
+            'name.required' => 'Nama pelanggan wajib diisi.',
+            'phone.required' => 'Nomor telepon/WhatsApp wajib diisi.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
+            'email.unique' => 'Alamat email sudah terdaftar untuk pengguna lain.',
+            'date_of_birth.before' => 'Tanggal lahir harus sebelum hari ini.',
+        ]);
+
+        $normalizedPhone = User::normalizePhone($validated['phone']);
+        if (!$normalizedPhone || strlen($normalizedPhone) < 10 || strlen($normalizedPhone) > 15) {
+            return back()->withErrors(['phone' => 'Masukkan nomor WhatsApp yang valid (10-15 digit).']);
+        }
+
+        $existingPhoneUser = User::where('phone', $normalizedPhone)
+            ->where('id', '!=', $user->id)
+            ->first();
+        if ($existingPhoneUser) {
+            return back()->withErrors(['phone' => 'Nomor WhatsApp sudah digunakan oleh pelanggan lain.']);
+        }
+
+        $hadNoEmail = empty($user->email);
+
+        $user->name = $validated['name'];
+        $user->phone = $normalizedPhone;
+        $user->email = $validated['email'];
+        $user->date_of_birth = $validated['date_of_birth'] ?? null;
+        $user->save();
+
+        if (array_key_exists('allergen_ids', $validated)) {
+            $user->allergens()->sync($validated['allergen_ids'] ?? []);
+        }
+
+        if ($hadNoEmail && !empty($user->email)) {
+            app(\App\Services\RfmService::class)->sendAutomatedWelcomeCampaign($user);
+        }
+
+        return back()->with('success', "Profil pelanggan {$user->name} berhasil diperbarui.");
+    }
+
+    // 4. MENGHAPUS DATA PENGGUNA (KUSTOMER)
+    // Dipanggil oleh: Route [DELETE] /admin/users/{user} (name: admin.users.destroy) dari Admin/Users/Index.vue
     public function destroy(User $user)
     {
         // Mengeksekusi perintah hapus record user dari database

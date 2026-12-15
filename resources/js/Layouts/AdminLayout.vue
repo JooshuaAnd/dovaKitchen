@@ -3,9 +3,15 @@ import { ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { LayoutDashboard, Utensils, ReceiptText, ChefHat, LogOut, Menu as MenuIcon, X, Calendar, Users, Ticket, Sparkles } from 'lucide-vue-next';
 
+// State untuk membuka/menutup sidebar versi mobile
 const isMobileMenuOpen = ref(false);
+
+// Daftar item navigasi sidebar Admin.
+// Ketika salah satu diklik (via <Link> Inertia), browser mengirim request GET ke 'href'
+// -> dicocokkan di routes/web.php -> dicek middleware ['auth', 'is_admin'] -> masuk Controller terkait.
 const navItems = [
     { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+    // Item Manajemen Menu: mengarah ke [GET] /admin/menus (admin.menus.index -> MenuController@index)
     { name: 'Manajemen Menu', href: '/admin/menus', icon: Utensils },
     { name: 'Manajemen Mingguan', href: '/admin/weekly-management', icon: Calendar },
     { name: 'Laporan Pemesanan', href: '/admin/kitchen-report', icon: ChefHat },
@@ -15,12 +21,15 @@ const navItems = [
     { name: 'Kampanye CRM', href: '/admin/crm-campaigns', icon: Sparkles },
 ];
 
+// Mengambil URL tujuan dari object item menu
 const itemHref = (item) => item.href;
+// Menentukan apakah menu sidebar sedang aktif berdasarkan URL halaman saat ini ($page.url)
 const isActiveItem = (item, pageUrl) => {
     const cleanUrl = pageUrl.split('?')[0];
     return item.exact ? cleanUrl === item.href : cleanUrl.startsWith(item.href);
 };
 
+// Fungsi Logout: mengirim request [POST] ke route 'logout' (/logout) untuk mengakhiri sesi admin
 const logout = () => {
     isMobileMenuOpen.value = false;
     try {
@@ -47,6 +56,7 @@ const logout = () => {
                 </Link>
             </div>
 
+            <!-- Daftar link menu sidebar desktop: memakai <Link> Inertia agar berpindah halaman tanpa reload penuh -->
             <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
                 <Link
                     v-for="item in navItems"
@@ -71,13 +81,7 @@ const logout = () => {
                 </Link>
             </nav>
             
-            <div class="p-4 border-t border-gray-800 space-y-2">
-                <Link 
-                    :href="route('home')"
-                    class="flex w-full items-center justify-center px-3 py-2 text-xs font-bold text-gray-400 rounded-xl hover:bg-gray-800 hover:text-white transition-colors group border border-gray-700"
-                >
-                    Lihat Web Depan
-                </Link>
+            <div class="p-4 border-t border-gray-800">
                 <button 
                     type="button"
                     @click="logout"
@@ -127,13 +131,7 @@ const logout = () => {
                     <component :is="item.icon" class="mr-4 h-6 w-6" />
                     {{ item.name }}
                 </Link>
-                <div class="border-t border-gray-800 pt-4 mt-4 space-y-2">
-                    <Link 
-                        :href="route('home')"
-                        class="flex w-full items-center justify-center px-3 py-3 text-sm font-bold text-gray-400 rounded-xl hover:bg-gray-800 hover:text-white transition-colors border border-gray-700"
-                    >
-                        Lihat Web Depan
-                    </Link>
+                <div class="border-t border-gray-800 pt-4 mt-4">
                     <button 
                         type="button"
                         @click="logout"
@@ -146,8 +144,8 @@ const logout = () => {
             </nav>
         </div>
 
-        <!-- Main Content -->
-        <main class="flex-1 lg:ml-64 pt-16 lg:pt-0 min-h-screen bg-gray-50 text-gray-900">
+        <!-- Main Content: area dinamis tempat halaman anak (misal Menus/Index.vue, Create.vue, Edit.vue) dirender via <slot /> -->
+        <main class="flex-1 min-w-0 lg:ml-64 pt-16 lg:pt-0 min-h-screen bg-gray-50 text-gray-900">
             <slot />
         </main>
     </div>

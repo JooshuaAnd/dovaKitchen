@@ -532,5 +532,40 @@ class RfmServiceTest extends TestCase
         $this->assertEquals('525', $res['rfm_code']);
         $this->assertEquals('Big Spender', $res['segment']);
     }
+
+    public function test_pelanggan_baru_includes_new_accounts_with_at_most_one_paid_order(): void
+    {
+        $analysisDate = Carbon::parse('2026-10-31 23:59:59');
+        $users = [
+            [
+                'id' => 1,
+                'created_at' => '2026-10-25 10:00:00', // <= 14 days, 0 paid orders
+                'orders' => [],
+            ],
+            [
+                'id' => 2,
+                'created_at' => '2026-10-25 10:00:00', // <= 14 days, 1 paid order -> Pelanggan Baru
+                'orders' => [
+                    ['payment_status' => 'paid', 'created_at' => '2026-10-26 10:00:00', 'total_amount' => 960000],
+                ],
+            ],
+            [
+                'id' => 3,
+                'created_at' => '2026-10-25 10:00:00', // <= 14 days, 2 paid orders -> Pembeli Reguler
+                'orders' => [
+                    ['payment_status' => 'paid', 'created_at' => '2026-10-26 10:00:00', 'total_amount' => 50000],
+                    ['payment_status' => 'paid', 'created_at' => '2026-10-28 10:00:00', 'total_amount' => 50000],
+                ],
+            ],
+        ];
+
+        $result = $this->service->analyzeUsers($users, $analysisDate, ['force_method' => 'fixed_threshold']);
+
+        $this->assertSame([
+            'Pelanggan Baru',
+            'Pelanggan Baru',
+            'Pembeli Reguler',
+        ], $result['users']->pluck('rfm.segment')->all());
+    }
 }
 

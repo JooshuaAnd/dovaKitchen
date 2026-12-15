@@ -8,13 +8,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
+// Controller alur masuk pelanggan tanpa password (via nomor WhatsApp atau Magic Link email CRM).
 class CustomerAccessController extends Controller
 {
+    // [GET] /order/start (customer-access.start): tampilkan halaman input nomor WhatsApp -> Customer/Access/Start.vue
     public function start(Request $request)
     {
         return Inertia::render('Customer/Access/Start');
     }
 
+    // [POST] /order/access (customer-access.identify): cek apakah nomor WhatsApp sudah terdaftar di tabel 'users'.
+    // - Jika sudah ada -> langsung login otomatis dan masuk ke [GET] /catalog
+    // - Jika belum ada -> simpan nomor di session, lalu arahkan ke form pendaftaran (/order/access/register)
     public function identify(Request $request)
     {
         $validated = $request->validate([
@@ -44,6 +49,8 @@ class CustomerAccessController extends Controller
         return redirect()->route('customer-access.register');
     }
 
+    // [GET] /order/access/register (customer-access.register.form):
+    // Menampilkan form lengkapi profil (nama, tanggal lahir, email) -> Customer/Access/Register.vue
     public function registerForm(Request $request)
     {
         if (!$request->session()->has('customer_access_phone')) {
@@ -55,6 +62,9 @@ class CustomerAccessController extends Controller
         ]);
     }
 
+    // [POST] /order/access/register (customer-access.register):
+    // Menyimpan akun pelanggan baru ke tabel 'users', mengirim email welcome campaign (RfmService),
+    // lalu login otomatis dan mengarahkan ke halaman onboarding alergi (/dietary-setup).
     public function register(Request $request)
     {
         $phone = $request->session()->get('customer_access_phone');
@@ -99,17 +109,35 @@ class CustomerAccessController extends Controller
         return $this->loginCustomer($request, $user, 'dietary-setup');
     }
 
+    // [GET] /access/magic-login (customer-access.magic-login):
+    // Login instan via tautan bertanda tangan digital (signed URL) dari email kampanye CRM,
+    // sekaligus otomatis menyimpan kode voucher promo (jika ada di query ?voucher=...) ke session.
     public function magicLogin(Request $request)
     {
         $isValid = $request->hasValidSignature();
 
-        // Fallback: periksa validitas signature terhadap APP_URL jika proxy/tunnel mengubah scheme/host
+        // Fallback: periksa validitas signature terhadap APP_URL atau quicktunnel jika proxy/tunnel mengubah scheme/host
         if (!$isValid) {
-            $configuredAppUrl = rtrim(config('app.url'), '/');
-            if ($configuredAppUrl) {
-                $altRequest = Request::create($configuredAppUrl . $request->getRequestUri(), 'GET', [], [], [], $request->server->all());
+            $candidateUrls = array_filter([
+                rtrim(config('app.url'), '/'),
+            ]);
+
+            try {
+                $ctx = stream_context_create(['http' => ['timeout' => 0.4]]);
+                $tunnelJson = @file_get_contents('http://127.0.0.1:20241/quicktunnel', false, $ctx);
+                if ($tunnelJson) {
+                    $tunnelData = json_decode($tunnelJson, true);
+                    if (!empty($tunnelData['hostname'])) {
+                        $candidateUrls[] = 'https://' . $tunnelData['hostname'];
+                    }
+                }
+            } catch (\Throwable $e) {}
+
+            foreach ($candidateUrls as $baseUrl) {
+                $altRequest = Request::create($baseUrl . $request->getRequestUri(), 'GET', [], [], [], $request->server->all());
                 if ($altRequest->hasValidSignature()) {
                     $isValid = true;
+                    break;
                 }
             }
         }
@@ -141,6 +169,7 @@ class CustomerAccessController extends Controller
         return redirect()->route('catalog')->with('success', "Halo {$user->name}, Anda berhasil masuk otomatis dari email!");
     }
 
+    // Helper internal: login-kan user ke sesi Laravel, regenerasi session ID, dan redirect ke route tujuan
     private function loginCustomer(Request $request, User $user, string $route)
     {
         Auth::login($user);

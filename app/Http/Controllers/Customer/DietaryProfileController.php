@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 class DietaryProfileController extends Controller
 {
     // 1. MEMPERBARUI PROFIL ALERGI PENGGUNA
+    // Dipanggil oleh: Route [POST] /dietary-profile (name: dietary-profile.update)
+    // Sumber request: Form di Customer/Onboarding/DietarySetup.vue atau Customer/Profile/Edit.vue
     public function update(Request $request)
     {
         // Memvalidasi data pilihan alergi yang dikirimkan oleh pengguna dari form

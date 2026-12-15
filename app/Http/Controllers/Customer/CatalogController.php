@@ -11,16 +11,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
+// Controller Katalog Pelanggan: menangani [GET] /catalog (route: catalog) -> merender Customer/Catalog/Index.vue
 class CatalogController extends Controller
 {
     protected RecommendationService $recommendationService;
 
+    // Dependency Injection: Laravel otomatis menyuntikkan RecommendationService
     public function __construct(RecommendationService $recommendationService)
     {
         $this->recommendationService = $recommendationService;
     }
 
     // 1. MENAMPILKAN HALAMAN UTAMA KATALOG KUSTOMER
+    // Dipanggil oleh: Route [GET] /catalog (name: catalog, middleware: auth)
     public function index(Request $request)
     {
         // Mengambil daftar ID alergi yang dimiliki oleh pengguna yang sedang login saat ini
@@ -28,9 +31,22 @@ class CatalogController extends Controller
 
         // Mendapatkan waktu saat ini di zona waktu Jakarta
         $now = Carbon::now('Asia/Jakarta');
-        // Menentukan rentang tanggal minggu yang sedang berjalan (Senin sampai Minggu)
-        $startOfWeek = $now->copy()->startOfWeek();
-        $endOfWeek = $startOfWeek->copy()->addDays(6);
+
+        // Menentukan rentang tanggal minggu yang ditampilkan (Senin sampai Jumat):
+        // 1. Jika ada parameter query 'date', gunakan tanggal tersebut sebagai awal minggu.
+        // 2. Jika ada query 'week' === 'current', gunakan minggu berjalan saat ini.
+        // 3. Jika hari ini akhir pekan (Sabtu & Minggu) atau Jumat setelah jam 17:00 (cut-off minggu berjalan sudah selesai),
+        //    otomatis default ke minggu depan agar pelanggan dapat memesan menu Senin - Jumat minggu depan.
+        if ($request->has('date')) {
+            $startOfWeek = Carbon::parse($request->query('date'), 'Asia/Jakarta')->startOfWeek();
+        } elseif ($request->query('week') === 'current') {
+            $startOfWeek = $now->copy()->startOfWeek();
+        } elseif ($request->query('week') === 'next' || $now->isWeekend() || ($now->isFriday() && $now->hour >= 17)) {
+            $startOfWeek = $now->copy()->addWeek()->startOfWeek();
+        } else {
+            $startOfWeek = $now->copy()->startOfWeek();
+        }
+        $endOfWeek = $startOfWeek->copy()->addDays(4);
 
         // 2. Mengambil seluruh menu aktif. Kecocokan dietary ditandai pada data menu,
         // bukan disembunyikan, agar pelanggan tetap dapat melihat pilihan yang tersedia.
@@ -57,11 +73,15 @@ class CatalogController extends Controller
             $menuData['dietary_warnings'] = $conflictingAllergens;
             
             // Menentukan batas waktu (Cut-off Time) pemesanan:
-            // Pesanan hanya bisa dilakukan maksimal H-1 pada jam 17:00 sore.
-            $cutOffTime = $date->copy()->subDay()->setTime(17, 0, 0);
+            // Khusus menu Senin: batas cut-off adalah hari Minggu pukul 23:59 WIB.
+            // Untuk hari layanan lainnya: batas pemesanan maksimal H-1 pada jam 17:00 WIB.
+            if ($date->isMonday()) {
+                $cutOffTime = $date->copy()->subDay()->setTime(23, 59, 59);
+            } else {
+                $cutOffTime = $date->copy()->subDay()->setTime(17, 0, 0);
+            }
             
             // Mengecek apakah pesanan masih bisa dilakukan (waktu saat ini belum melewati cut-off)
-            // Jika sudah lewat jam 17:00 H-1, maka 'is_orderable' akan bernilai false
             $menuData['is_orderable'] = $now->lessThan($cutOffTime);
             
             $menus->push($menuData); // Memasukkan menu yang sudah diformat ke dalam collection
@@ -96,6 +116,7 @@ class CatalogController extends Controller
             'user_name' => $user ? $user->name : '',
         ];
 
+        // 5. SINKRONISASI VOUCHER & PESAN CRM BERDASARKAN SEGMEN RFM (RfmService)
         $rfmService = app(\App\Services\RfmService::class);
         $rfmReward = null;
 
@@ -233,8 +254,14 @@ class CatalogController extends Controller
             ->first() : null;
 
         // 9. MENGIRIM KESELURUHAN DATA KE HALAMAN KATALOG
+        // Merender resources/js/Pages/Customer/Catalog/Index.vue beserta seluruh props katalog, promo, rekomendasi, & modal pembayaran
         return Inertia::render('Customer/Catalog/Index', [
             'menus' => $menus,
+            'currentDay' => strtolower($now->format('l')),
+            'currentDate' => $now->toDateString(),
+            'currentWeekStart' => $startOfWeek->toDateString(),
+            'currentWeekEnd' => $endOfWeek->toDateString(),
+            'isNextWeek' => $startOfWeek->toDateString() > $now->copy()->startOfWeek()->toDateString(),
             'birthdayReward' => $birthdayReward, // Data untuk menampilkan atau menyembunyikan pop-up ulang tahun
             'userVouchers' => $userVouchers,
             'rfmReward' => $rfmReward,

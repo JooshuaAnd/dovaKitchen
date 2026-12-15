@@ -3,6 +3,8 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { UploadCloud, CheckCircle, Ticket, ChevronDown, Check, ArrowLeft, Utensils } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
+// Props dari route [GET] /orders/{order} (routes/web.php):
+// Berisi detail order + relasi 'orderItems.menu', daftar voucher tersedia, & status reward ulang tahun
 const props = defineProps({
     order: {
         type: Object,
@@ -22,11 +24,13 @@ const props = defineProps({
     },
 });
 
+// Form Inertia untuk upload bukti pembayaran + email penerima struk
 const form = useForm({
     payment_proof: null,
     email: props.customerEmail || '',
 });
 
+// Form terpisah untuk menerapkan 1 kode voucher ke pesanan ini
 const voucherForm = useForm({ voucher_code: '' });
 
 const previewUrl = ref(null);
@@ -66,6 +70,7 @@ const handleFileChange = (e) => {
     }
 };
 
+// Handler Kirim Bukti Bayar: mengirim [POST] (FormData) ke 'payment-proof.store' (/orders/{id}/payment-proof -> PaymentProofController@store)
 const submit = () => {
     if (!form.payment_proof) return;
     form.post(route('payment-proof.store', props.order.id), {
@@ -74,6 +79,7 @@ const submit = () => {
     });
 };
 
+// Handler Terapkan Voucher: mengirim [PUT] ke 'orders.voucher.apply' (/orders/{id}/voucher -> CheckoutController@applyVoucher)
 const applyVoucher = () => {
     voucherMenuOpen.value = false;
     voucherForm.put(route('orders.voucher.apply', props.order.id), { preserveScroll: true });

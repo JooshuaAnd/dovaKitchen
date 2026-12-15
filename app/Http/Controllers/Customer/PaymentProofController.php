@@ -14,6 +14,10 @@ use Illuminate\Validation\Rule;
 class PaymentProofController extends Controller
 {
     // 1. MENYIMPAN BUKTI PEMBAYARAN YANG DIUNGGAH OLEH KUSTOMER
+    // Dipanggil oleh: Route [POST] /orders/{order}/payment-proof (name: payment-proof.store)
+    // Sumber request: PaymentModal.vue (di Catalog) atau Customer/Checkout/Payment.vue
+    // Alur: validasi kepemilikan & file -> simpan foto bukti ke storage -> ubah status order menjadi 'awaiting_verification'
+    // -> kirim email struk (OrderReceiptMail) -> redirect ke /history (history.index).
     public function store(Request $request, Order $order)
     {
         // Pengecekan Keamanan (Otorisasi)

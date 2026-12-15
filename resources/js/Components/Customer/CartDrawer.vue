@@ -16,6 +16,9 @@ import {
     Check
 } from 'lucide-vue-next';
 
+// Komponen Slide-Over Keranjang Belanja (dipanggil di Catalog/Index.vue):
+// Menampilkan item keranjang dikelompokkan per tanggal layanan, menghitung estimasi diskon 1 voucher aktif,
+// dan memicu event 'checkout' ke Catalog/Index.vue -> [POST] /checkout (CheckoutController@store).
 const props = defineProps({
     isOpen: { 
         type: Boolean, 
@@ -51,6 +54,7 @@ const props = defineProps({
     }
 });
 
+// Event yang dipancarkan ke komponen induk (Catalog/Index.vue)
 const emit = defineEmits(['close', 'checkout', 'increment', 'decrement', 'clear-cart']);
 
 // Notes state per daily menu
@@ -70,6 +74,7 @@ const totalItemsCount = computed(() => {
     return props.items.reduce((sum, item) => sum + item.quantity, 0);
 });
 
+// Mengelompokkan item keranjang berdasarkan 'service_date' agar rapi per hari pengiriman
 const groupedItems = computed(() => {
     return props.items.reduce((groups, item) => {
         const date = item.menu.service_date;

@@ -10,8 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
+// Controller Laporan Dapur: menangani [GET] /admin/kitchen-report (name: admin.kitchen-report.index)
+// Tujuan: Menghitung rekap total porsi per menu per hari (hanya pesanan 'paid') & daftar rincian pemesan beserta alerginya.
 class KitchenReportController extends Controller
 {
+    // [GET] /admin/kitchen-report -> menyusun data mingguan lalu merender Admin/KitchenReport/Index.vue
     public function index(Request $request)
     {
         // 1. MENDAPATKAN TANGGAL AWAL DAN AKHIR MINGGU INI
@@ -19,11 +22,11 @@ class KitchenReportController extends Controller
         $dateParam = $request->query('date', Carbon::now('Asia/Jakarta')->toDateString());
         // Menentukan hari Senin dari tanggal tersebut sebagai hari pertama dalam minggu
         $startOfWeek = Carbon::parse($dateParam, 'Asia/Jakarta')->startOfWeek();
-        // Menentukan hari Minggu dengan cara menambah 6 hari dari hari Senin
-        $endOfWeek = $startOfWeek->copy()->addDays(6);
+        // Menentukan hari Jumat dengan cara menambah 4 hari dari hari Senin
+        $endOfWeek = $startOfWeek->copy()->addDays(4);
 
         // 2. MENGAMBIL JADWAL MENU MINGGUAN DARI DATABASE
-        // Mengambil data jadwal harian beserta relasi menu-nya dari hari Senin hingga Minggu
+        // Mengambil data jadwal harian beserta relasi menu-nya dari hari Senin hingga Jumat
         $dailyMenus = DailyMenu::with('menu')
             ->whereDate('service_date', '>=', $startOfWeek->toDateString())
             ->whereDate('service_date', '<=', $endOfWeek->toDateString())
@@ -34,7 +37,7 @@ class KitchenReportController extends Controller
         $report = OrderItem::join('orders', 'order_items.order_id', '=', 'orders.id')
             // Hanya ambil pesanan yang status pembayarannya sudah 'paid' (lunas)
             ->where('orders.payment_status', 'paid')
-            // Batasi hanya untuk pesanan di minggu yang sedang aktif (Senin - Minggu)
+            // Batasi hanya untuk pesanan di minggu yang sedang aktif (Senin - Jumat)
             ->whereDate('order_items.service_date', '>=', $startOfWeek->toDateString())
             ->whereDate('order_items.service_date', '<=', $endOfWeek->toDateString())
             ->select(
@@ -67,8 +70,8 @@ class KitchenReportController extends Controller
 
         // 5. MENYUSUN DATA UNTUK DITAMPILKAN DI TAMPILAN (VIEW)
         $weekDates = [];
-        // Looping sebanyak 7 kali untuk hari Senin (0) sampai Minggu (6)
-        for ($i = 0; $i < 7; $i++) {
+        // Looping sebanyak 5 kali untuk hari Senin (0) sampai Jumat (4)
+        for ($i = 0; $i < 5; $i++) {
             // Menentukan tanggal spesifik untuk hari ke-$i
             $date = $startOfWeek->copy()->addDays($i);
             $dateString = $date->toDateString();

@@ -5,8 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+// Model OrderItem: representasi tabel 'order_items' (detail baris menu & tanggal yang dipesan dalam satu Order).
+// Dipakai oleh CheckoutController, KitchenReportController, MenuController, dan OrderHistoryController.
 class OrderItem extends Model
 {
+    // Kolom detail item pesanan yang boleh diisi massal
     protected $fillable = [
         'order_id',
         'menu_id',
@@ -16,6 +19,7 @@ class OrderItem extends Model
         'subtotal',
     ];
 
+    // Konversi tipe data otomatis saat dibaca dari database
     protected $casts = [
         'service_date' => 'date',
         'unit_price' => 'decimal:2',
@@ -23,11 +27,13 @@ class OrderItem extends Model
         'portion_quantity' => 'integer',
     ];
 
+    // Relasi Many-to-One ke Order induknya
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
+    // Relasi Many-to-One ke Menu yang dipesan
     public function menu(): BelongsTo
     {
         return $this->belongsTo(Menu::class);

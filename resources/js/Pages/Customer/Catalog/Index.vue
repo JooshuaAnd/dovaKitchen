@@ -1,6 +1,10 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import dayjs from 'dayjs';
+import 'dayjs/locale/id';
+
+dayjs.locale('id');
 import { 
     ShoppingCart, 
     Gift, 
@@ -33,10 +37,19 @@ import CartDrawer from '@/Components/Customer/CartDrawer.vue';
 import PaymentModal from '@/Components/Customer/PaymentModal.vue';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 
+// Props dari Backend: dikirim oleh CatalogController@index (Route [GET] /catalog)
+// Berisi jadwal menu mingguan, status rekomendasi/alergi, voucher/promo, order pending, & sapaan CRM RFM
 const props = defineProps({
     menus: {
         type: Array,
         required: true,
+    },
+    currentDay: {
+        type: String,
+        default: () => {
+            const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+            return dayNames[new Date().getDay()];
+        }
     },
     birthdayReward: {
         type: Object,
@@ -93,6 +106,18 @@ const props = defineProps({
     latestOrderStatus: {
         type: String,
         default: null
+    },
+    currentWeekStart: {
+        type: String,
+        default: ''
+    },
+    currentWeekEnd: {
+        type: String,
+        default: ''
+    },
+    isNextWeek: {
+        type: Boolean,
+        default: false
     }
 });
 
@@ -105,32 +130,57 @@ const formatPrice = (price) => {
     }).format(price);
 };
 
-// Calculate day states (monday-sunday) based on menus
+// Calculate day states (monday-friday) based on menus
 const days = [
-    { id: 'monday', label: 'Senin', disabled: false },
-    { id: 'tuesday', label: 'Selasa', disabled: false },
-    { id: 'wednesday', label: 'Rabu', disabled: false },
-    { id: 'thursday', label: 'Kamis', disabled: false },
-    { id: 'friday', label: 'Jumat', disabled: false },
-    { id: 'saturday', label: 'Sabtu', disabled: false },
-    { id: 'sunday', label: 'Minggu', disabled: false },
+    { id: 'monday', label: 'Senin' },
+    { id: 'tuesday', label: 'Selasa' },
+    { id: 'wednesday', label: 'Rabu' },
+    { id: 'thursday', label: 'Kamis' },
+    { id: 'friday', label: 'Jumat' },
 ];
 
-days.forEach(day => {
-    const dayMenus = props.menus.filter(menu => menu.service_day === day.id);
-    if (dayMenus.length > 0) {
-        day.disabled = !dayMenus.some(menu => menu.is_orderable);
-    }
+const validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+const initialDay = validDays.includes(props.currentDay) && !props.isNextWeek ? props.currentDay : 'monday';
+const selectedDay = ref(initialDay);
+
+const dayLabels = {
+    monday: 'Senin',
+    tuesday: 'Selasa',
+    wednesday: 'Rabu',
+    thursday: 'Kamis',
+    friday: 'Jumat',
+    saturday: 'Sabtu',
+    sunday: 'Minggu'
+};
+
+const currentDayLabel = computed(() => {
+    return dayLabels[props.currentDay] || 'Ini';
 });
 
-const selectedDay = ref('monday');
+const selectedDayLabel = computed(() => {
+    return days.find(d => d.id === selectedDay.value)?.label || 'Pilihan';
+});
+
+// Navigasi pindah minggu: mengirim [GET] /catalog?date=YYYY-MM-DD ke CatalogController@index
+const getNextWeekUrl = () => {
+    const baseDate = props.currentWeekStart || dayjs().format('YYYY-MM-DD');
+    return route('catalog', { date: dayjs(baseDate).add(7, 'day').format('YYYY-MM-DD') });
+};
+
+const getPrevWeekUrl = () => {
+    const baseDate = props.currentWeekStart || dayjs().format('YYYY-MM-DD');
+    return route('catalog', { date: dayjs(baseDate).subtract(7, 'day').format('YYYY-MM-DD') });
+};
+// State drawer keranjang & input pencarianmenu
 const isCartOpen = ref(false);
 const searchQuery = ref('');
 
+// Filter daftar menu sesuai tab hari yang dipilih (Senin-Jumat)
 const activeDayMenus = computed(() => {
     return props.menus.filter(m => m.service_day === selectedDay.value);
 });
-
+ 
+// Filter lanjutan berdasarkan kata kunci pencarian (nama, deskripsi, atau bahan/alergen)
 const filteredActiveDayMenus = computed(() => {
     if (!searchQuery.value.trim()) {
         return activeDayMenus.value;
@@ -167,6 +217,7 @@ watch(cart, (newVal) => {
 
 const getQuantity = (menuId) => cart.value[menuId] || 0;
 
+// Menambah jumlah porsi menu di keranjang; jika menu melanggar alergi user, munculkan konfirmasi SweetAlert dulu
 const increment = async (menu) => {
     if (!menu.is_orderable) return;
 
@@ -211,6 +262,7 @@ const cartItems = computed(() => {
         .filter(item => item.menu); // Ensure menu exists
 });
 
+// State form Inertia untuk mengirim data keranjang ke endpoint Checkout
 const checkoutForm = useForm({
     items: [],
     voucher_code: '',
@@ -313,6 +365,8 @@ const openExistingPaymentModal = () => {
     }
 };
 
+// Blok Checkout: mengirim [POST] ke route 'checkout.store' (/checkout -> CheckoutController@store).
+// Setelah order tersimpan di tabel 'orders' & 'order_items', bersihkan keranjang lalu buka PaymentModal.
 const proceedToCheckout = (payload = {}) => {
     checkoutForm.items = cartItems.value.map(item => ({
         menu_id: item.menu.id,
@@ -384,7 +438,7 @@ onMounted(() => {
     } catch {}
 });
 
-// Claim Birthday Reward Form
+// Form & handler klaim Kado Ulang Tahun: mengirim [POST] ke route 'birthday-reward.claim' (BirthdayRewardController@claim)
 const claimForm = useForm({});
 const claimBirthdayReward = () => {
     claimForm.post(route('birthday-reward.claim'), {
@@ -519,8 +573,12 @@ const goToDay = (dayId) => {
 
             <!-- Greeting Banner (Di atas Search Bar) -->
             <div>
-                <h2 class="text-xl sm:text-2xl font-black text-gray-900 break-words">Halo, {{ birthdayReward?.user_name || 'Pelanggan' }}!</h2>
-                <p class="mt-0.5 text-xs sm:text-sm text-gray-500">Pilih menu pre-order lezat & sehat untuk hari-hari Anda.</p>
+                <h2 class="text-xl sm:text-2xl font-black text-gray-900 break-words">
+                    Halo, {{ birthdayReward?.user_name || 'Pelanggan' }}! Selamat Hari {{ currentDayLabel }} 👋
+                </h2>
+                <p class="mt-0.5 text-xs sm:text-sm text-gray-500">
+                    Pilih menu katering lezat & sehat untuk hari ini atau pre-order hari berikutnya.
+                </p>
             </div>
 
             <!-- Search Bar (Responsif di HP & Laptop) -->
@@ -977,8 +1035,8 @@ const goToDay = (dayId) => {
 
                                 <!-- Best Seller Badge -->
                                 <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-lg bg-red-600 text-white text-[8px] font-black shadow-xs flex items-center">
-                                    <Flame class="w-2.5 h-2.5 mr-0.5 fill-white" />
-                                    {{ menu.unique_buyers }}+ Pembeli
+                                    <Flame class="w-2.5 h-2.5 mr-0.5 fill-white shrink-0" />
+                                    {{ Number(menu.total_sold || menu.unique_buyers || 0).toLocaleString('id-ID') }} Kali Dipesan
                                 </span>
                             </div>
 
@@ -1027,12 +1085,18 @@ const goToDay = (dayId) => {
             <section id="katalog-harian-section" class="pt-2 space-y-4">
                 <!-- Day Selector Card in Main Layer -->
                 <div class="bg-white rounded-2xl border border-gray-200/90 p-3 sm:p-4 shadow-2xs space-y-2.5">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div>
                             <div class="flex items-center space-x-2">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                                     <Calendar class="w-3.5 h-3.5 mr-1 text-blue-600 shrink-0" />
                                     Jadwal Layanan
+                                </span>
+                                <span 
+                                    v-if="props.isNextWeek" 
+                                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0"
+                                >
+                                    Minggu Depan
                                 </span>
                             </div>
                             <h3 class="text-base sm:text-xl font-black text-gray-900 tracking-tight mt-1">
@@ -1042,12 +1106,31 @@ const goToDay = (dayId) => {
                                 Ketuk hari untuk melihat daftar menu catering yang tersedia
                             </p>
                         </div>
-                        <span class="text-xs font-bold text-gray-400 hidden sm:inline">
-                            Senin - Minggu
-                        </span>
+
+                        <!-- Week Range & Switcher -->
+                        <div class="flex items-center self-start sm:self-auto bg-gray-50 px-2 py-1 rounded-xl border border-gray-200 shadow-2xs">
+                            <Link 
+                                :href="getPrevWeekUrl()" 
+                                class="p-1 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-200/60 transition-colors cursor-pointer"
+                                title="Minggu Sebelumnya"
+                            >
+                                <ChevronLeft class="w-4 h-4" />
+                            </Link>
+                            <span class="text-xs font-bold text-gray-700 px-2 whitespace-nowrap">
+                                {{ dayjs(props.currentWeekStart).format('DD MMM') }} - {{ dayjs(props.currentWeekEnd || dayjs(props.currentWeekStart).add(4, 'day')).format('DD MMM YYYY') }}
+                            </span>
+                            <Link 
+                                :href="getNextWeekUrl()" 
+                                class="p-1 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-200/60 transition-colors cursor-pointer"
+                                title="Minggu Berikutnya"
+                            >
+                                <ChevronRight class="w-4 h-4" />
+                            </Link>
+                        </div>
                     </div>
 
-                    <DayTabSelector :days="days" v-model="selectedDay" />
+                    <!-- Komponen Tab Pemilih Hari (Senin-Jumat): sinkron dua arah (v-model) dengan selectedDay -->
+                    <DayTabSelector :days="days" v-model="selectedDay" :current-day="props.currentDay" />
                 </div>
 
                 <!-- Selected Day Menu List Header -->
@@ -1057,11 +1140,19 @@ const goToDay = (dayId) => {
                             <Tag class="w-4 h-4 text-red-600" />
                         </div>
                         <div>
-                            <h3 class="text-base sm:text-xl font-black text-gray-900 leading-tight">
-                                Menu Hari {{ days.find(d => d.id === selectedDay)?.label || 'Pilihan' }}
+                            <h3 class="text-base sm:text-xl font-black text-gray-900 leading-tight flex items-center gap-1.5 flex-wrap">
+                                <span>Menu Hari {{ selectedDayLabel }}</span>
+                                <span v-if="selectedDay === props.currentDay" class="text-[10px] font-black text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                                    Hari Ini
+                                </span>
                             </h3>
                             <p class="text-xs text-gray-500 mt-0.5">
-                                Menu lezat & higienis, silakan pre-order sebelum jam 17:00 WIB
+                                <span v-if="selectedDay === props.currentDay">
+                                    Menu katering yang disajikan hari ini. Silakan ketuk hari berikutnya di atas untuk pesan jadwal besok (H-1).
+                                </span>
+                                <span v-else>
+                                    Menu lezat & higienis, silakan pre-order sebelum jam 17:00 WIB (H-1).
+                                </span>
                             </p>
                         </div>
                     </div>
@@ -1082,7 +1173,7 @@ const goToDay = (dayId) => {
                     </p>
                 </div>
                 
-                <!-- Menu Grid / List (Mobile 1 Kolom Vertikal, Laptop 2 Kolom) -->
+                <!-- Grid Kartu Menu: menampilkan komponen MenuCard per item & menghubungkan event tambah/kurang keranjang -->
                 <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                     <MenuCard 
                         v-for="menu in filteredActiveDayMenus" 
@@ -1123,6 +1214,7 @@ const goToDay = (dayId) => {
             </div>
         </div>
 
+        <!-- Drawer Keranjang Belanja: menampilkan isi keranjang, hitung estimasi diskon voucher, & tombol checkout -->
         <CartDrawer 
             :is-open="isCartOpen" 
             :items="cartItems" 
@@ -1139,7 +1231,7 @@ const goToDay = (dayId) => {
             @checkout="proceedToCheckout"
         />
 
-        <!-- Pop Up Modal Pembayaran & Upload Bukti Transfer -->
+        <!-- Pop Up Modal Pembayaran & Upload Bukti Transfer (mengirim ke [POST] /orders/{id}/payment-proof) -->
         <PaymentModal 
             :is-open="isPaymentModalOpen"
             :order="currentPaymentOrder"

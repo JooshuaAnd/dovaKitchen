@@ -9,6 +9,7 @@ use Inertia\Inertia;
 class OrderHistoryController extends Controller
 {
     // 1. MENAMPILKAN HALAMAN RIWAYAT PESANAN KUSTOMER
+    // Dipanggil oleh: Route [GET] /history (name: history.index) -> merender Customer/History/Index.vue
     public function index(Request $request)
     {
         // Mengambil daftar pesanan (orders) hanya milik pengguna (kustomer) yang sedang login saat ini

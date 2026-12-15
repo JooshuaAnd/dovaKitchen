@@ -4,7 +4,11 @@ import { ref } from 'vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import MenuIngredientsSelector from '@/Components/Admin/MenuIngredientsSelector.vue';
 import { ArrowLeft, Image as ImageIcon, CheckCircle } from 'lucide-vue-next';
+import { formatRupiahDigits, normalizeInitialPrice, parseRupiahDigits } from '@/Utils/currency';
 
+// Props dari Backend: dikirim oleh MenuController@edit melalui Inertia::render('Admin/Menus/Edit', ...)
+// - menu: data menu yang sedang diedit beserta relasi 'allergens' miliknya
+// - allergens: daftar seluruh master bahan baku dari tabel 'allergens'
 const props = defineProps({
     menu: Object,
     allergens: {
@@ -13,18 +17,35 @@ const props = defineProps({
     }
 });
 
+// State Form Inertia: diisi nilai awal dari props.menu agar form langsung menampilkan data lama
 const form = useForm({
     name: props.menu.name,
     description: props.menu.description || '',
-    price: props.menu.price,
+    price: normalizeInitialPrice(props.menu.price),
     photo: null,
+    // Method Spoofing: dikirim via POST karena ada upload file foto (PHP tidak mem-parsing file di request PUT murni),
+    // lalu Laravel membaca _method: 'put' untuk mengarahkan request ke Route::put('/menus/{menu}', ...)
     _method: 'put',
     is_active: Boolean(props.menu.is_active),
+    // Mengambil ID dari relasi props.menu.allergens agar bahan yang sudah tersimpan langsung tercentang
     allergen_ids: props.menu.allergens ? props.menu.allergens.map(a => a.id) : []
 });
 
+// Menyimpan nilai tampilan harga berformat ribuan (contoh: "35.000") sementara form.price menyimpan angka mentah ("35000")
+const priceDisplay = ref(formatRupiahDigits(form.price));
+
+// Handler input harga: bersihkan non-digit untuk form.price dan format titik ribuan untuk tampilan
+const handlePriceInput = (e) => {
+    const digits = parseRupiahDigits(e.target.value);
+    form.price = digits;
+    priceDisplay.value = formatRupiahDigits(digits);
+    e.target.value = priceDisplay.value;
+};
+
+// Preview sementara jika admin memilih foto pengganti baru
 const photoPreview = ref(null);
 
+// Handler saat admin memilih file gambar baru
 const handlePhotoChange = (e) => {
     const file = e.target.files[0];
     form.photo = file;
@@ -35,6 +56,8 @@ const handlePhotoChange = (e) => {
     }
 };
 
+// Handler Submit Form Edit: mengirim [POST] dengan _method: 'put' ke route 'admin.menus.update' (/admin/menus/{id})
+// -> diproses MenuController@update -> update tabel 'menus' & sinkronkan ulang relasi di 'menu_allergens'
 const submit = () => {
     form.post(route('admin.menus.update', props.menu.id));
 };
@@ -45,7 +68,7 @@ const submit = () => {
 
     <AdminLayout>
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <!-- Header Navigation -->
+            <!-- Header Navigation: tombol kembali [GET] ke daftar menu (admin.menus.index) -->
             <div class="mb-8 pb-4 border-b border-gray-200">
                 <Link 
                     :href="route('admin.menus.index')" 
@@ -61,7 +84,7 @@ const submit = () => {
                 </p>
             </div>
 
-            <!-- Frameless Form Flow -->
+            <!-- Form Edit Menu: @submit.prevent memanggil submit() -> [POST + _method:'put'] /admin/menus/{id} (MenuController@update) -->
             <form @submit.prevent="submit" class="space-y-8">
                 <!-- Section 1: Informasi Utama Menu -->
                 <div class="space-y-5">
@@ -99,11 +122,12 @@ const submit = () => {
                                 </span>
                                 <input 
                                     id="price"
-                                    v-model="form.price" 
-                                    type="number" 
+                                    :value="priceDisplay"
+                                    @input="handlePriceInput"
+                                    type="text"
+                                    inputmode="numeric"
                                     required 
-                                    placeholder="35000" 
-                                    min="0"
+                                    placeholder="35.000" 
                                     class="pl-10 block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-[#0D542B] focus:ring-1 focus:ring-[#0D542B] outline-none"
                                 >
                             </div>
@@ -176,6 +200,7 @@ const submit = () => {
                         <p class="text-xs text-gray-500 mt-0.5">Tandai bahan baku yang terkandung dalam menu ini agar tersaring otomatis sesuai profil diet pelanggan</p>
                     </div>
 
+                    <!-- Komponen Pemilih Bahan Baku: sinkron dua arah (v-model) dengan form.allergen_ids -->
                     <MenuIngredientsSelector 
                         v-model="form.allergen_ids" 
                         :allergens="allergens" 

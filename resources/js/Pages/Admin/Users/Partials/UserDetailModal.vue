@@ -15,10 +15,13 @@ import {
     MessageCircle,
     User,
     CheckCircle2,
-    ChevronDown
+    ChevronDown,
+    Pencil
 } from 'lucide-vue-next';
 import dayjs from 'dayjs';
 
+// Komponen Modal Detail Pelanggan (dipanggil di Admin/Users/Index.vue):
+// Menampilkan profil, skor RFM, riwayat order, daftar voucher milik user, & tombol terbitkan template voucher.
 const props = defineProps({
     show: {
         type: Boolean,
@@ -34,7 +37,12 @@ const props = defineProps({
     }
 });
 
-const emit = defineEmits(['close', 'delete']);
+const emit = defineEmits(['close', 'delete', 'edit']);
+
+const editProfile = () => {
+    document.body.style.overflow = '';
+    emit('edit', props.user);
+};
 
 const formatDate = (date) => {
     return date ? dayjs(date).format('DD MMM YYYY') : '-';
@@ -134,6 +142,8 @@ const hasAssignedTemplate = (template) => props.user?.vouchers?.some(voucher =>
     dayjs(voucher.valid_until).isSame(dayjs(template.valid_until), 'day')
 ) || locallyAssignedTemplateIds.value.includes(template.id);
 
+// Handler Terbitkan Template Voucher: mengirim [POST] ke 'admin.users.vouchers.assign'
+// (/admin/users/{user}/vouchers/{template} -> VoucherController@assignTemplate) -> buat voucher & kirim email ke user
 const assignTemplate = (template) => {
     if (hasAssignedTemplate(template)) return;
 
@@ -172,6 +182,7 @@ const sendAutomaticDiscountWhatsApp = () => {
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
 };
 
+// Handler Hapus Voucher: mengirim [DELETE] ke 'admin.vouchers.destroy' (/admin/vouchers/{id} -> VoucherController@destroy)
 const deleteVoucher = (voucher) => {
     if (confirm(`Hapus voucher ${voucher.code}?`)) {
         router.delete(route('admin.vouchers.destroy', voucher.id), {
@@ -257,6 +268,14 @@ const sendVoucherWhatsApp = (voucher) => {
                         <div>
                             <div class="flex items-center space-x-2">
                                 <h3 class="text-base font-bold text-gray-900">{{ user.name }}</h3>
+                                <button 
+                                    type="button" 
+                                    @click="editProfile" 
+                                    class="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded border border-blue-200 transition-colors"
+                                    title="Edit Profil Pelanggan"
+                                >
+                                    <Pencil class="w-3.5 h-3.5" />
+                                </button>
                                 <span 
                                     class="px-2 py-0.5 rounded text-[11px] font-bold"
                                     :class="getSegmentBadgeClass(user.rfm?.segment)"
@@ -284,27 +303,6 @@ const sendVoucherWhatsApp = (voucher) => {
                                 R:{{ user.rfm.score_r }} · F:{{ user.rfm.score_f }} · M:{{ user.rfm.score_m }} (Total: {{ user.rfm.rfm_total_score }}/15)
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- 2. Characteristic & CRM Recommendation -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="p-3 border border-gray-200 rounded-lg bg-white">
-                        <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-                            Karakteristik Segmen
-                        </div>
-                        <p class="text-xs text-gray-800 leading-relaxed">
-                            {{ user.rfm?.segment_description || 'Belum ada riwayat pesanan yang valid.' }}
-                        </p>
-                    </div>
-
-                    <div class="p-3 border border-gray-200 rounded-lg bg-white">
-                        <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-                            Rekomendasi Tindakan CRM
-                        </div>
-                        <p class="text-xs text-gray-900 font-semibold leading-relaxed">
-                            {{ user.rfm?.crm_recommendation || 'Berikan penawaran diskon untuk transaksi pertama.' }}
-                        </p>
                     </div>
                 </div>
 
@@ -413,11 +411,6 @@ const sendVoucherWhatsApp = (voucher) => {
                             </div>
                         </div>
 
-                        <div class="text-xs text-gray-700 bg-white p-2.5 border border-neutral-200 rounded space-y-1">
-                            <div class="font-bold text-gray-900">Rekomendasi Tindakan CRM:</div>
-                            <div>{{ user.rfm.crm_recommendation }}</div>
-                            <div class="text-[11px] text-gray-500 pt-0.5">{{ user.rfm.voucher_preset.notes }}</div>
-                        </div>
                     </div>
 
                     <div class="border border-gray-200 rounded-lg p-3 bg-gray-50">
@@ -647,13 +640,23 @@ const sendVoucherWhatsApp = (voucher) => {
                     Hapus Akun Pelanggan
                 </button>
 
-                <button 
-                    type="button"
-                    @click="close"
-                    class="px-4 py-1.5 bg-black hover:bg-gray-800 text-white text-xs font-bold rounded transition-colors"
-                >
-                    Tutup
-                </button>
+                <div class="flex items-center space-x-2">
+                    <button 
+                        type="button" 
+                        @click="editProfile" 
+                        class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center space-x-1"
+                    >
+                        <Pencil class="w-3.5 h-3.5" />
+                        <span>Edit Profil</span>
+                    </button>
+                    <button 
+                        type="button"
+                        @click="close" 
+                        class="px-4 py-1.5 bg-black hover:bg-gray-800 text-white text-xs font-bold rounded-lg transition-colors"
+                    >
+                        Tutup
+                    </button>
+                </div>
             </div>
         </div>
     </div>
