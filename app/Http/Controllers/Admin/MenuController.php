@@ -11,31 +11,56 @@ use App\Models\Allergen;
 class MenuController extends Controller
 {
     // 1. MENAMPILKAN SEMUA DATA MENU
+    // Dipanggil oleh: Route [GET] /admin/menus (name: admin.menus.index)
+    // Tujuan: Mengambil seluruh daftar menu + relasi bahan/alergen + statistik penjualan, lalu dikirim ke Vue.
     public function index()
     {
-        // Mengambil semua menu beserta data relasi 'allergens' (alergi)
-        // Diurutkan berdasarkan tanggal pembuatan dari yang terbaru ke terlama
-        $menus = Menu::with('allergens')->orderBy('created_at', 'desc')->get();
+        // Blok Query Model Menu -> Database (tabel 'menus', 'allergens', 'order_items', 'orders'):
+        // - with('allergens'): eager loading relasi many-to-many ke tabel allergens (via menu_allergens) agar hemat query
+        // - withCount / withSum: menghitung jumlah transaksi ('orders_count') & total porsi ('total_portions')
+        //   khusus dari order yang status pembayarannya sudah 'paid'
+        // - orderBy('created_at', 'desc')->get(): urutkan dari menu terbaru lalu eksekusi SQL SELECT
+        $menus = Menu::with('allergens')
+            ->withCount([
+                'orderItems as orders_count' => function ($query) {
+                    $query->whereHas('order', function ($q) {
+                        $q->where('payment_status', 'paid');
+                    });
+                }
+            ])
+            ->withSum([
+                'orderItems as total_portions' => function ($query) {
+                    $query->whereHas('order', function ($q) {
+                        $q->where('payment_status', 'paid');
+                    });
+                }
+            ], 'portion_quantity')
+            ->orderBy('created_at', 'desc')
+            ->get();
         
-        // Mengirimkan data menu tersebut ke halaman frontend (Vue.js) menggunakan Inertia
+        // Mengirimkan data $menus sebagai props ke frontend Vue: resources/js/Pages/Admin/Menus/Index.vue
         return Inertia::render('Admin/Menus/Index', [
             'menus' => $menus
         ]);
     }
 
     // 2. MENAMPILKAN HALAMAN FORM TAMBAH MENU BARU
+    // Dipanggil oleh: Route [GET] /admin/menus/create (name: admin.menus.create)
     public function create()
-    {
-        // Mengirimkan seluruh data 'Allergen' agar bisa dipilih di form (checkbox/select)
+    {   
+        // Mengambil semua data dari Model Allergen (tabel 'allergens') lalu dikirim ke Vue:
+        // resources/js/Pages/Admin/Menus/Create.vue agar bisa dipilih di komponen MenuIngredientsSelector.vue
         return Inertia::render('Admin/Menus/Create', [
             'allergens' => Allergen::all()
         ]);
     }
 
     // 3. MENYIMPAN DATA MENU BARU KE DATABASE
+    // Dipanggil oleh: Route [POST] /admin/menus (name: admin.menus.store) dari form submit di Menus/Create.vue
     public function store(Request $request)
     {
-        // Melakukan validasi input dari user
+        // Blok Validasi Input: mengecek field dari form Create.vue sebelum masuk ke database.
+        // Jika gagal, Laravel otomatis mengembalikan error validasi ke form.errors di Vue.
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -46,7 +71,8 @@ class MenuController extends Controller
             'allergen_ids.*' => 'exists:allergens,id', // Setiap ID harus ada di tabel allergens
         ]);
 
-        // Mengecek apakah ada file foto yang diunggah
+        // Blok Upload Foto: jika admin memilih file gambar, simpan ke disk 'public/menus'
+        // dan catat URL publiknya ke kolom 'photo_path'
         if ($request->hasFile('photo')) {
             // Menyimpan file foto ke dalam folder 'storage/app/public/menus'
             $path = $request->file('photo')->store('menus', 'public');
@@ -56,26 +82,29 @@ class MenuController extends Controller
         // Menghapus key 'photo' dari array karena kolom di tabelnya adalah 'photo_path'
         unset($validated['photo']);
 
-        // Membuat record menu baru di database
+        // Blok Simpan ke Tabel 'menus': Model Menu menjalankan SQL INSERT
         $menu = Menu::create($validated);
         
-        // Mengecek jika ada alergi yang dipilih pada form
+        // Blok Simpan Relasi Many-to-Many: jika ada bahan/alergen dipilih,
+        // sync() menulis pasangan (menu_id, allergen_id) ke tabel pivot 'menu_allergens'
         if (isset($validated['allergen_ids'])) {
-            // Menyimpan relasi many-to-many (menu_id dan allergen_id) di tabel pivot
             $menu->allergens()->sync($validated['allergen_ids']);
         }
 
-        // Mengembalikan user ke halaman daftar menu dengan pesan sukses
+        // Redirect kembali ke halaman daftar menu ([GET] /admin/menus) dengan flash message sukses
         return redirect()->route('admin.menus.index')->with('success', 'Menu created successfully.');
     }
 
     // 4. MENAMPILKAN HALAMAN FORM EDIT MENU
+    // Dipanggil oleh: Route [GET] /admin/menus/{menu}/edit (name: admin.menus.edit)
+    // Parameter (Menu $menu) menggunakan Route Model Binding: Laravel otomatis mencari data Menu berdasarkan ID di URL.
     public function edit(Menu $menu)
     {
-        // Memuat ulang data relasi 'allergens' milik menu ini agar ter-centang di form edit
+        // Memuat data relasi 'allergens' milik menu ini agar bahan baku yang sudah tersimpan otomatis tercentang di form edit
         $menu->load('allergens');
         
-        // Merender halaman edit beserta data menu terkait dan daftar seluruh alergen
+        // Merender halaman Vue: resources/js/Pages/Admin/Menus/Edit.vue
+        // dengan mengirim 2 props: data 'menu' terkait dan daftar seluruh 'allergens'
         return Inertia::render('Admin/Menus/Edit', [
             'menu' => $menu,
             'allergens' => Allergen::all()
@@ -83,9 +112,10 @@ class MenuController extends Controller
     }
 
     // 5. MEMPERBARUI DATA MENU YANG SUDAH ADA DI DATABASE
+    // Dipanggil oleh: Route [PUT] /admin/menus/{menu} (name: admin.menus.update) dari form submit di Menus/Edit.vue
     public function update(Request $request, Menu $menu)
     {
-        // Validasi aturan input sama dengan saat membuat baru
+        // Blok Validasi Input: aturan sama dengan store() untuk memastikan data perubahan valid
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -96,31 +126,33 @@ class MenuController extends Controller
             'allergen_ids.*' => 'exists:allergens,id',
         ]);
 
-        // Mengecek jika pengguna mengunggah foto baru saat mengedit
+        // Blok Upload Foto Baru (Opsional): hanya mengganti 'photo_path' jika admin mengunggah file gambar baru
         if ($request->hasFile('photo')) {
             $path = $request->file('photo')->store('menus', 'public');
             $validated['photo_path'] = '/storage/' . $path;
         }
         unset($validated['photo']);
 
-        // Memperbarui record menu di database dengan data yang lolos validasi
+        // Blok Update Tabel 'menus': Model Menu menjalankan SQL UPDATE untuk record $menu terkait
         $menu->update($validated);
         
-        // Mensinkronkan data alergi yang baru. 
-        // Jika 'allergen_ids' kosong, maka menggunakan array kosong [] (akan menghapus semua relasi lama)
+        // Blok Sinkronisasi Relasi Pivot 'menu_allergens':
+        // sync() mencocokkan daftar ID terbaru (menambah yang baru dicentang, menghapus yang di-uncheck).
+        // Jika 'allergen_ids' kosong, dipakai [] agar semua relasi lama ikut terhapus.
         $menu->allergens()->sync($validated['allergen_ids'] ?? []);
 
-        // Redirect kembali dengan pesan sukses
+        // Redirect kembali ke [GET] /admin/menus dengan pesan sukses
         return redirect()->route('admin.menus.index')->with('success', 'Menu updated successfully.');
     }
 
     // 6. MENGHAPUS DATA MENU DARI DATABASE
+    // Dipanggil oleh: Route [DELETE] /admin/menus/{menu} (name: admin.menus.destroy) dari tombol hapus di Menus/Index.vue
     public function destroy(Menu $menu)
     {
-        // Mengeksekusi perintah hapus record dari database
+        // Blok Hapus Data: Model Menu menjalankan SQL DELETE pada tabel 'menus' untuk record terkait
         $menu->delete();
         
-        // Redirect kembali ke halaman index dengan pesan bahwa menu berhasil dihapus
+        // Redirect kembali ke [GET] /admin/menus dengan pesan bahwa menu berhasil dihapus
         return redirect()->route('admin.menus.index')->with('success', 'Menu deleted successfully.');
     }
 }

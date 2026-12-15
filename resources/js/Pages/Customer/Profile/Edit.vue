@@ -2,35 +2,25 @@
 import { Head, useForm, Link } from '@inertiajs/vue3';
 import CustomerLayout from '@/Layouts/CustomerLayout.vue';
 
+// Props dari ProfileController@edit ([GET] /profile): data akun pelanggan yang sedang login
 const props = defineProps({
     user: Object,
 });
 
+// State form Inertia untuk memperbarui nama, email, & tanggal lahir
 const profileForm = useForm({
     name: props.user.name,
-    phone: props.user.phone || '',
+    email: props.user.email || '',
     date_of_birth: props.user.date_of_birth ? props.user.date_of_birth.substring(0, 10) : '',
-    email: props.user.email,
 });
 
-const passwordForm = useForm({
-    current_password: '',
-    password: '',
-    password_confirmation: '',
-});
-
+// Handler Submit: mengirim [PUT] ke route 'profile.update' (/profile -> ProfileController@update)
 const updateProfile = () => {
     profileForm.put(route('profile.update'), {
         preserveScroll: true,
     });
 };
 
-const updatePassword = () => {
-    passwordForm.put(route('profile.password'), {
-        preserveScroll: true,
-        onSuccess: () => passwordForm.reset(),
-    });
-};
 </script>
 
 <template>
@@ -42,7 +32,7 @@ const updatePassword = () => {
 
             <div class="space-y-6">
                 
-                <!-- Dietary Shortcut -->
+                <!-- Pintasan Pengaturan Alergen: link [GET] ke halaman /dietary-setup (DietarySetup.vue) -->
                 <div class="bg-blue-50 rounded-2xl p-6 border border-blue-100 flex items-center justify-between">
                     <div>
                         <h2 class="text-lg font-bold text-blue-900">Preferensi Diet</h2>
@@ -57,30 +47,63 @@ const updatePassword = () => {
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
                     <h2 class="text-xl font-bold text-gray-900 mb-6">Informasi Profil</h2>
                     
+                    <!-- Form Edit Profil -> [PUT] /profile (ProfileController@update) -->
                     <form @submit.prevent="updateProfile" class="space-y-6 max-w-xl">
                         <div>
-                            <label class="block text-sm font-bold text-gray-700">Nama Lengkap</label>
-                            <input v-model="profileForm.name" type="text" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
+                            <label for="profile-name" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Nama Lengkap <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                id="profile-name"
+                                v-model="profileForm.name"
+                                type="text"
+                                required
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none"
+                            >
                             <div v-if="profileForm.errors.name" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.name }}</div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700">No. Telepon / WhatsApp</label>
-                            <input v-model="profileForm.phone" type="tel" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
-                            <div v-if="profileForm.errors.phone" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.phone }}</div>
+                            <label for="profile-phone" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                No. Telepon / WhatsApp
+                            </label>
+                            <input
+                                id="profile-phone"
+                                :value="props.user.phone || '-'"
+                                type="tel"
+                                disabled
+                                class="block w-full border border-gray-200 bg-gray-50 text-gray-600 rounded-xl shadow-xs px-4 py-3 text-sm font-medium outline-none"
+                            >
+                            <p class="text-xs text-gray-500 mt-1">Nomor WhatsApp digunakan sebagai identitas akses customer.</p>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-bold text-gray-700">Tanggal Lahir (CRM Birthday)</label>
-                            <input v-model="profileForm.date_of_birth" type="date" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
+                            <label for="profile-email" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Email
+                            </label>
+                            <input
+                                id="profile-email"
+                                v-model="profileForm.email"
+                                type="email"
+                                placeholder="nama@email.com"
+                                class="block w-full border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none"
+                            >
+                            <p class="text-xs text-gray-500 mt-1">Digunakan untuk pengiriman struk pemesanan otomatis setelah nota di-ACC.</p>
+                            <div v-if="profileForm.errors.email" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.email }}</div>
+                        </div>
+
+                        <div>
+                            <label for="profile-date-of-birth" class="block text-xs sm:text-sm font-bold text-gray-700 mb-1.5">
+                                Tanggal Lahir
+                            </label>
+                            <input
+                                id="profile-date-of-birth"
+                                v-model="profileForm.date_of_birth"
+                                type="date"
+                                class="block w-full max-w-full box-border min-w-0 appearance-none border border-gray-300 bg-white text-gray-900 rounded-xl shadow-xs px-4 py-3 text-sm font-medium transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500 outline-none [color-scheme:light]"
+                            >
                             <p class="text-xs text-gray-500 mt-1">Digunakan untuk klaim kado voucher ulang tahun 20%.</p>
                             <div v-if="profileForm.errors.date_of_birth" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.date_of_birth }}</div>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700">Email</label>
-                            <input v-model="profileForm.email" type="email" class="mt-1 block w-full rounded-xl border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
-                            <div v-if="profileForm.errors.email" class="text-red-500 text-xs font-semibold mt-1">{{ profileForm.errors.email }}</div>
                         </div>
 
                         <div class="flex items-center space-x-4">
@@ -88,37 +111,6 @@ const updatePassword = () => {
                                 Simpan Perubahan
                             </button>
                             <span v-if="profileForm.recentlySuccessful" class="text-sm text-green-600 font-medium">Tersimpan.</span>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Password -->
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
-                    <h2 class="text-xl font-bold text-gray-900 mb-6">Ubah Kata Sandi</h2>
-                    
-                    <form @submit.prevent="updatePassword" class="space-y-6 max-w-xl">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Kata Sandi Saat Ini</label>
-                            <input v-model="passwordForm.current_password" type="password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
-                            <div v-if="passwordForm.errors.current_password" class="text-red-500 text-sm mt-1">{{ passwordForm.errors.current_password }}</div>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Kata Sandi Baru</label>
-                            <input v-model="passwordForm.password" type="password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
-                            <div v-if="passwordForm.errors.password" class="text-red-500 text-sm mt-1">{{ passwordForm.errors.password }}</div>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700">Konfirmasi Kata Sandi</label>
-                            <input v-model="passwordForm.password_confirmation" type="password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm">
-                        </div>
-
-                        <div class="flex items-center space-x-4">
-                            <button type="submit" :disabled="passwordForm.processing" class="bg-gray-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-gray-800 disabled:opacity-50">
-                                Ubah Kata Sandi
-                            </button>
-                            <span v-if="passwordForm.recentlySuccessful" class="text-sm text-green-600 font-medium">Tersimpan.</span>
                         </div>
                     </form>
                 </div>

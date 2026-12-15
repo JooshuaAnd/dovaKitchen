@@ -12,6 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+        // Middleware Inertia: menyisipkan data shared & merender response Vue.js secara otomatis
+        $middleware->web(append: [
+            \Inertia\Middleware::class,
+        ]);
+        // Mendaftarkan alias 'is_admin' agar bisa dipakai di routes/web.php -> mengarah ke App\Http\Middleware\IsAdmin
         $middleware->alias([
             'is_admin' => \App\Http\Middleware\IsAdmin::class,
         ]);

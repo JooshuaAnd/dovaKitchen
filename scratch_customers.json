@@ -1,0 +1,830 @@
+[
+    {
+        "id": 26,
+        "nama": "PT Batubara Prima - Indah (PIC)",
+        "telp": "6281398547284",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-26",
+        "frekuensi": 1,
+        "total_belanja": 960000
+    },
+    {
+        "id": 31,
+        "nama": "dr. Aris Tarigan",
+        "telp": "6285271739716",
+        "tgl_daftar": "2026-10-27",
+        "tgl_transaksi_terakhir": "2026-10-27",
+        "frekuensi": 1,
+        "total_belanja": 958000
+    },
+    {
+        "id": 27,
+        "nama": "PT Panjaitan Prima - Yusuf (PIC)",
+        "telp": "6282165383353",
+        "tgl_daftar": "2026-10-28",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 1,
+        "total_belanja": 894000
+    },
+    {
+        "id": 29,
+        "nama": "PT Sanjaya Prima - Ahmad (PIC)",
+        "telp": "6282224387443",
+        "tgl_daftar": "2026-10-29",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 1,
+        "total_belanja": 606000
+    },
+    {
+        "id": 32,
+        "nama": "dr. Wulan Santoso",
+        "telp": "6285722639225",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-26",
+        "frekuensi": 1,
+        "total_belanja": 574000
+    },
+    {
+        "id": 90,
+        "nama": "Eka Batubara",
+        "telp": "6287847628575",
+        "tgl_daftar": "2026-10-30",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 1,
+        "total_belanja": 135000
+    },
+    {
+        "id": 46,
+        "nama": "Kiki Prabowo",
+        "telp": "6282136346662",
+        "tgl_daftar": "2026-10-29",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 1,
+        "total_belanja": 128000
+    },
+    {
+        "id": 42,
+        "nama": "Ratna Indah",
+        "telp": "6287850653206",
+        "tgl_daftar": "2026-10-28",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 1,
+        "total_belanja": 122000
+    },
+    {
+        "id": 38,
+        "nama": "Fitri Wulandari",
+        "telp": "6282176508864",
+        "tgl_daftar": "2026-10-27",
+        "tgl_transaksi_terakhir": "2026-10-27",
+        "frekuensi": 1,
+        "total_belanja": 116000
+    },
+    {
+        "id": 92,
+        "nama": "Gisella Lestari",
+        "telp": "6281273327032",
+        "tgl_daftar": "2026-10-29",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 1,
+        "total_belanja": 113000
+    },
+    {
+        "id": 91,
+        "nama": "Fadhil Panjaitan",
+        "telp": "6281971676116",
+        "tgl_daftar": "2026-10-28",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 1,
+        "total_belanja": 57000
+    },
+    {
+        "id": 89,
+        "nama": "Dira Saputra",
+        "telp": "6285746744067",
+        "tgl_daftar": "2026-10-29",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 1,
+        "total_belanja": 45000
+    },
+    {
+        "id": 93,
+        "nama": "Haris Sanjaya",
+        "telp": "6281353395933",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-26",
+        "frekuensi": 1,
+        "total_belanja": 45000
+    },
+    {
+        "id": 36,
+        "nama": "Ayu Manurung",
+        "telp": "6281235343953",
+        "tgl_daftar": "2026-10-25",
+        "tgl_transaksi_terakhir": "2026-10-25",
+        "frekuensi": 1,
+        "total_belanja": 30000
+    },
+    {
+        "id": 4,
+        "nama": "Anita Manurung",
+        "telp": "6282264136040",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 43,
+        "total_belanja": 3940000
+    },
+    {
+        "id": 15,
+        "nama": "Rian Prasetyo",
+        "telp": "6287862327822",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 43,
+        "total_belanja": 3754000
+    },
+    {
+        "id": 2,
+        "nama": "Siti Farasya",
+        "telp": "6281322582025",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 41,
+        "total_belanja": 3696000
+    },
+    {
+        "id": 14,
+        "nama": "Nabila Prabowo",
+        "telp": "6285749294992",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 36,
+        "total_belanja": 3500000
+    },
+    {
+        "id": 6,
+        "nama": "Dewi Wulandari",
+        "telp": "6285768152481",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 43,
+        "total_belanja": 3454000
+    },
+    {
+        "id": 18,
+        "nama": "Rina Sitompul",
+        "telp": "6281317479173",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 41,
+        "total_belanja": 3121000
+    },
+    {
+        "id": 5,
+        "nama": "Hendra Wijaya",
+        "telp": "6285242684926",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 47,
+        "total_belanja": 3113000
+    },
+    {
+        "id": 17,
+        "nama": "Andi Simanjuntak",
+        "telp": "6281238882188",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 40,
+        "total_belanja": 3070000
+    },
+    {
+        "id": 16,
+        "nama": "Tasya Kusuma",
+        "telp": "6281980366203",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 39,
+        "total_belanja": 3010000
+    },
+    {
+        "id": 19,
+        "nama": "Bayu Ramadhan",
+        "telp": "6282156874168",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 41,
+        "total_belanja": 2935000
+    },
+    {
+        "id": 9,
+        "nama": "Fajar Hutapea",
+        "telp": "6281221829217",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-27",
+        "frekuensi": 38,
+        "total_belanja": 2923000
+    },
+    {
+        "id": 1,
+        "nama": "Budi Nugroho",
+        "telp": "6281250471404",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 39,
+        "total_belanja": 2791000
+    },
+    {
+        "id": 3,
+        "nama": "Agus Nasution",
+        "telp": "6282138902188",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-22",
+        "frekuensi": 36,
+        "total_belanja": 2791000
+    },
+    {
+        "id": 25,
+        "nama": "Dimas Saputra",
+        "telp": "6281265045150",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 39,
+        "total_belanja": 2787000
+    },
+    {
+        "id": 21,
+        "nama": "Wahyu Haryanto",
+        "telp": "6285219594695",
+        "tgl_daftar": "2026-08-06",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 38,
+        "total_belanja": 2754000
+    },
+    {
+        "id": 13,
+        "nama": "Kevin Pasaribu",
+        "telp": "6285290165401",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 39,
+        "total_belanja": 2723000
+    },
+    {
+        "id": 7,
+        "nama": "Rizky Utami",
+        "telp": "6287896876368",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 35,
+        "total_belanja": 2645000
+    },
+    {
+        "id": 23,
+        "nama": "Bambang Rahmawati",
+        "telp": "6287819054690",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-25",
+        "frekuensi": 33,
+        "total_belanja": 2526000
+    },
+    {
+        "id": 10,
+        "nama": "Dina Indah",
+        "telp": "6281367477874",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 35,
+        "total_belanja": 2483000
+    },
+    {
+        "id": 20,
+        "nama": "Sri Syakieb",
+        "telp": "6282271298812",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-10-22",
+        "frekuensi": 33,
+        "total_belanja": 2410000
+    },
+    {
+        "id": 22,
+        "nama": "Lestari Sembiring",
+        "telp": "6285765253352",
+        "tgl_daftar": "2026-08-18",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 34,
+        "total_belanja": 2324000
+    },
+    {
+        "id": 8,
+        "nama": "Maya Ginting",
+        "telp": "6281969722497",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 35,
+        "total_belanja": 2322000
+    },
+    {
+        "id": 12,
+        "nama": "Putri Siregar",
+        "telp": "6282276396163",
+        "tgl_daftar": "2026-08-07",
+        "tgl_transaksi_terakhir": "2026-10-25",
+        "frekuensi": 33,
+        "total_belanja": 2292000
+    },
+    {
+        "id": 24,
+        "nama": "Nur Kartika",
+        "telp": "6281984207141",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 31,
+        "total_belanja": 1997000
+    },
+    {
+        "id": 11,
+        "nama": "Eko Hidayat",
+        "telp": "6282169554295",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-10-26",
+        "frekuensi": 26,
+        "total_belanja": 1870000
+    },
+    {
+        "id": 35,
+        "nama": "Guruh Nasution",
+        "telp": "6281947811378",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 4,
+        "total_belanja": 287000
+    },
+    {
+        "id": 44,
+        "nama": "Desi Siregar",
+        "telp": "6281216002859",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 3,
+        "total_belanja": 285000
+    },
+    {
+        "id": 40,
+        "nama": "Gita Ginting",
+        "telp": "6285278113480",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 2,
+        "total_belanja": 241000
+    },
+    {
+        "id": 94,
+        "nama": "Ika Purnomo",
+        "telp": "6282174507944",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-27",
+        "frekuensi": 2,
+        "total_belanja": 165000
+    },
+    {
+        "id": 95,
+        "nama": "Jefri Tarigan",
+        "telp": "6282231242112",
+        "tgl_daftar": "2026-10-28",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 2,
+        "total_belanja": 148000
+    },
+    {
+        "id": 47,
+        "nama": "Lukman Prasetyo",
+        "telp": "6282242414023",
+        "tgl_daftar": "2026-10-27",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 2,
+        "total_belanja": 142000
+    },
+    {
+        "id": 43,
+        "nama": "Irfan Hidayat",
+        "telp": "6281967251572",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-27",
+        "frekuensi": 2,
+        "total_belanja": 139000
+    },
+    {
+        "id": 45,
+        "nama": "Joko Pasaribu",
+        "telp": "6281333986639",
+        "tgl_daftar": "2026-10-27",
+        "tgl_transaksi_terakhir": "2026-10-30",
+        "frekuensi": 2,
+        "total_belanja": 118000
+    },
+    {
+        "id": 39,
+        "nama": "Doni Utami",
+        "telp": "6282233768436",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 2,
+        "total_belanja": 112000
+    },
+    {
+        "id": 41,
+        "nama": "Hadi Hutapea",
+        "telp": "6285739989398",
+        "tgl_daftar": "2026-10-27",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 2,
+        "total_belanja": 106000
+    },
+    {
+        "id": 37,
+        "nama": "Ferry Wijaya",
+        "telp": "6281352936828",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-29",
+        "frekuensi": 2,
+        "total_belanja": 105000
+    },
+    {
+        "id": 48,
+        "nama": "Melisa Kusuma",
+        "telp": "6285230113000",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 2,
+        "total_belanja": 102000
+    },
+    {
+        "id": 34,
+        "nama": "Intan Farasya",
+        "telp": "6287897397273",
+        "tgl_daftar": "2026-10-26",
+        "tgl_transaksi_terakhir": "2026-10-28",
+        "frekuensi": 2,
+        "total_belanja": 80000
+    },
+    {
+        "id": 81,
+        "nama": "Umar Simanjuntak",
+        "telp": "6285770298802",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-09-29",
+        "frekuensi": 22,
+        "total_belanja": 1667000
+    },
+    {
+        "id": 84,
+        "nama": "Yulia Syakieb",
+        "telp": "6281217997379",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-09-27",
+        "frekuensi": 20,
+        "total_belanja": 1503000
+    },
+    {
+        "id": 75,
+        "nama": "Oscar Hidayat",
+        "telp": "6281942378522",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-09-29",
+        "frekuensi": 14,
+        "total_belanja": 1494000
+    },
+    {
+        "id": 80,
+        "nama": "Taufik Kusuma",
+        "telp": "6285248798587",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-09-27",
+        "frekuensi": 17,
+        "total_belanja": 1437000
+    },
+    {
+        "id": 82,
+        "nama": "Vicky Sitompul",
+        "telp": "6287874009739",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-09-28",
+        "frekuensi": 15,
+        "total_belanja": 1376000
+    },
+    {
+        "id": 86,
+        "nama": "Alif Sembiring",
+        "telp": "6282165672456",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-09-29",
+        "frekuensi": 15,
+        "total_belanja": 1263000
+    },
+    {
+        "id": 77,
+        "nama": "Qori Pasaribu",
+        "telp": "6281379353493",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-09-29",
+        "frekuensi": 14,
+        "total_belanja": 1139000
+    },
+    {
+        "id": 83,
+        "nama": "Wawan Ramadhan",
+        "telp": "6281942704026",
+        "tgl_daftar": "2026-08-12",
+        "tgl_transaksi_terakhir": "2026-09-22",
+        "frekuensi": 13,
+        "total_belanja": 1107000
+    },
+    {
+        "id": 85,
+        "nama": "Zainal Haryanto",
+        "telp": "6281383652636",
+        "tgl_daftar": "2026-08-09",
+        "tgl_transaksi_terakhir": "2026-09-28",
+        "frekuensi": 17,
+        "total_belanja": 1090000
+    },
+    {
+        "id": 74,
+        "nama": "Novi Indah",
+        "telp": "6287853584135",
+        "tgl_daftar": "2026-08-09",
+        "tgl_transaksi_terakhir": "2026-09-29",
+        "frekuensi": 14,
+        "total_belanja": 1030000
+    },
+    {
+        "id": 79,
+        "nama": "Siska Prasetyo",
+        "telp": "6282265321553",
+        "tgl_daftar": "2026-08-12",
+        "tgl_transaksi_terakhir": "2026-09-23",
+        "frekuensi": 13,
+        "total_belanja": 1012000
+    },
+    {
+        "id": 78,
+        "nama": "Rahmat Prabowo",
+        "telp": "6282126626565",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-09-24",
+        "frekuensi": 14,
+        "total_belanja": 822000
+    },
+    {
+        "id": 88,
+        "nama": "Chandra Kartika",
+        "telp": "6285254456843",
+        "tgl_daftar": "2026-08-16",
+        "tgl_transaksi_terakhir": "2026-09-29",
+        "frekuensi": 12,
+        "total_belanja": 807000
+    },
+    {
+        "id": 87,
+        "nama": "Bunga Rahmawati",
+        "telp": "6282212339122",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-09-28",
+        "frekuensi": 11,
+        "total_belanja": 784000
+    },
+    {
+        "id": 49,
+        "nama": "Maulana Simanjuntak",
+        "telp": "6285721645615",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-08-25",
+        "frekuensi": 9,
+        "total_belanja": 685000
+    },
+    {
+        "id": 64,
+        "nama": "Dian Santoso",
+        "telp": "6285278347082",
+        "tgl_daftar": "2026-08-10",
+        "tgl_transaksi_terakhir": "2026-08-30",
+        "frekuensi": 8,
+        "total_belanja": 658000
+    },
+    {
+        "id": 52,
+        "nama": "Pratiwi Syakieb",
+        "telp": "6281237283072",
+        "tgl_daftar": "2026-08-12",
+        "tgl_transaksi_terakhir": "2026-08-28",
+        "frekuensi": 8,
+        "total_belanja": 609000
+    },
+    {
+        "id": 60,
+        "nama": "Zahra Lestari",
+        "telp": "6281280691706",
+        "tgl_daftar": "2026-08-06",
+        "tgl_transaksi_terakhir": "2026-08-24",
+        "frekuensi": 6,
+        "total_belanja": 601000
+    },
+    {
+        "id": 76,
+        "nama": "Puspa Siregar",
+        "telp": "6281210141901",
+        "tgl_daftar": "2026-08-16",
+        "tgl_transaksi_terakhir": "2026-09-29",
+        "frekuensi": 11,
+        "total_belanja": 566000
+    },
+    {
+        "id": 69,
+        "nama": "Ilham Wijaya",
+        "telp": "6281393893638",
+        "tgl_daftar": "2026-08-07",
+        "tgl_transaksi_terakhir": "2026-08-26",
+        "frekuensi": 6,
+        "total_belanja": 538000
+    },
+    {
+        "id": 72,
+        "nama": "Lia Ginting",
+        "telp": "6285234059339",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-08-24",
+        "frekuensi": 6,
+        "total_belanja": 519000
+    },
+    {
+        "id": 53,
+        "nama": "Reza Haryanto",
+        "telp": "6281376985269",
+        "tgl_daftar": "2026-08-06",
+        "tgl_transaksi_terakhir": "2026-08-16",
+        "frekuensi": 4,
+        "total_belanja": 489000
+    },
+    {
+        "id": 50,
+        "nama": "Nadya Sitompul",
+        "telp": "6287870205201",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-08-28",
+        "frekuensi": 6,
+        "total_belanja": 479000
+    },
+    {
+        "id": 51,
+        "nama": "Oki Ramadhan",
+        "telp": "6281946357662",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-08-30",
+        "frekuensi": 6,
+        "total_belanja": 463000
+    },
+    {
+        "id": 67,
+        "nama": "Gilang Nasution",
+        "telp": "6281953855938",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-08-25",
+        "frekuensi": 6,
+        "total_belanja": 458000
+    },
+    {
+        "id": 58,
+        "nama": "Vina Batubara",
+        "telp": "6287892718126",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-08-28",
+        "frekuensi": 5,
+        "total_belanja": 446000
+    },
+    {
+        "id": 73,
+        "nama": "Miko Hutapea",
+        "telp": "6285749241392",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-08-30",
+        "frekuensi": 7,
+        "total_belanja": 438000
+    },
+    {
+        "id": 56,
+        "nama": "Tiara Kartika",
+        "telp": "6285288533585",
+        "tgl_daftar": "2026-08-02",
+        "tgl_transaksi_terakhir": "2026-08-24",
+        "frekuensi": 5,
+        "total_belanja": 414000
+    },
+    {
+        "id": 54,
+        "nama": "Safira Sembiring",
+        "telp": "6282177504374",
+        "tgl_daftar": "2026-08-11",
+        "tgl_transaksi_terakhir": "2026-08-30",
+        "frekuensi": 5,
+        "total_belanja": 400000
+    },
+    {
+        "id": 62,
+        "nama": "Bella Purnomo",
+        "telp": "6282134876648",
+        "tgl_daftar": "2026-08-10",
+        "tgl_transaksi_terakhir": "2026-08-26",
+        "frekuensi": 5,
+        "total_belanja": 378000
+    },
+    {
+        "id": 57,
+        "nama": "Untung Saputra",
+        "telp": "6285772767926",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-08-30",
+        "frekuensi": 7,
+        "total_belanja": 371000
+    },
+    {
+        "id": 70,
+        "nama": "Julia Wulandari",
+        "telp": "6282176517964",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-08-27",
+        "frekuensi": 6,
+        "total_belanja": 358000
+    },
+    {
+        "id": 59,
+        "nama": "Yoga Panjaitan",
+        "telp": "6281963339632",
+        "tgl_daftar": "2026-08-06",
+        "tgl_transaksi_terakhir": "2026-08-20",
+        "frekuensi": 6,
+        "total_belanja": 341000
+    },
+    {
+        "id": 61,
+        "nama": "Aditya Sanjaya",
+        "telp": "6281363291532",
+        "tgl_daftar": "2026-08-05",
+        "tgl_transaksi_terakhir": "2026-08-27",
+        "frekuensi": 7,
+        "total_belanja": 337000
+    },
+    {
+        "id": 66,
+        "nama": "Farah Farasya",
+        "telp": "6287835392153",
+        "tgl_daftar": "2026-08-06",
+        "tgl_transaksi_terakhir": "2026-08-31",
+        "frekuensi": 6,
+        "total_belanja": 315000
+    },
+    {
+        "id": 71,
+        "nama": "Kusuma Utami",
+        "telp": "6282273639735",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-08-26",
+        "frekuensi": 4,
+        "total_belanja": 305000
+    },
+    {
+        "id": 55,
+        "nama": "Teguh Rahmawati",
+        "telp": "6282264827847",
+        "tgl_daftar": "2026-08-04",
+        "tgl_transaksi_terakhir": "2026-08-31",
+        "frekuensi": 6,
+        "total_belanja": 272000
+    },
+    {
+        "id": 63,
+        "nama": "Candra Tarigan",
+        "telp": "6282244364043",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-08-30",
+        "frekuensi": 5,
+        "total_belanja": 245000
+    },
+    {
+        "id": 68,
+        "nama": "Hana Manurung",
+        "telp": "6281281449813",
+        "tgl_daftar": "2026-08-11",
+        "tgl_transaksi_terakhir": "2026-08-27",
+        "frekuensi": 5,
+        "total_belanja": 241000
+    },
+    {
+        "id": 65,
+        "nama": "Edi Nugroho",
+        "telp": "6285797556375",
+        "tgl_daftar": "2026-08-03",
+        "tgl_transaksi_terakhir": "2026-08-27",
+        "frekuensi": 5,
+        "total_belanja": 224000
+    }
+]

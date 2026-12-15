@@ -10,8 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
+// Controller Laporan Dapur: menangani [GET] /admin/kitchen-report (name: admin.kitchen-report.index)
+// Tujuan: Menghitung rekap total porsi per menu per hari (hanya pesanan 'paid') & daftar rincian pemesan beserta alerginya.
 class KitchenReportController extends Controller
 {
+    // [GET] /admin/kitchen-report -> menyusun data mingguan lalu merender Admin/KitchenReport/Index.vue
     public function index(Request $request)
     {
         // 1. MENDAPATKAN TANGGAL AWAL DAN AKHIR MINGGU INI
@@ -25,7 +28,8 @@ class KitchenReportController extends Controller
         // 2. MENGAMBIL JADWAL MENU MINGGUAN DARI DATABASE
         // Mengambil data jadwal harian beserta relasi menu-nya dari hari Senin hingga Jumat
         $dailyMenus = DailyMenu::with('menu')
-            ->whereBetween('service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            ->whereDate('service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('service_date', '<=', $endOfWeek->toDateString())
             ->get();
 
         // 3. MENGHITUNG TOTAL PORSI YANG DIPESAN OLEH PELANGGAN (RINGKASAN)
@@ -34,7 +38,8 @@ class KitchenReportController extends Controller
             // Hanya ambil pesanan yang status pembayarannya sudah 'paid' (lunas)
             ->where('orders.payment_status', 'paid')
             // Batasi hanya untuk pesanan di minggu yang sedang aktif (Senin - Jumat)
-            ->whereBetween('order_items.service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            ->whereDate('order_items.service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('order_items.service_date', '<=', $endOfWeek->toDateString())
             ->select(
                 'order_items.service_date',
                 'order_items.menu_id',
@@ -59,7 +64,8 @@ class KitchenReportController extends Controller
             ->whereHas('order', function ($query) {
                 $query->where('payment_status', 'paid');
             })
-            ->whereBetween('service_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            ->whereDate('service_date', '>=', $startOfWeek->toDateString())
+            ->whereDate('service_date', '<=', $endOfWeek->toDateString())
             ->get();
 
         // 5. MENYUSUN DATA UNTUK DITAMPILKAN DI TAMPILAN (VIEW)

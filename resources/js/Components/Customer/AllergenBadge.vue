@@ -1,4 +1,6 @@
 <script setup>
+// Komponen Tombol Badge Alergen (dipakai di halaman pilihan pantangan/alergi):
+// Menerima object 'allergen' & status 'active', lalu memancarkan event 'toggle' ke parent saat diklik.
 defineProps({
     allergen: {
         type: Object,

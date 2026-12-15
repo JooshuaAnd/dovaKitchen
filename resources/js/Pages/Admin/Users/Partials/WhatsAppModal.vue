@@ -2,6 +2,8 @@
 import { ref, watch, defineProps, defineEmits } from 'vue';
 import { X } from 'lucide-vue-next';
 
+// Komponen Modal Kirim Pesan WhatsApp Manual (dipanggil di Admin/Users/Index.vue):
+// Tidak mengirim request ke backend; langsung membuka tautan eksternal https://wa.me/{phone}?text=...
 const props = defineProps({
     show: {
         type: Boolean,
@@ -26,6 +28,7 @@ const close = () => {
     emit('close');
 };
 
+// Format nomor HP (08xx -> 628xx) lalu buka WhatsApp Web/App di tab baru
 const sendWhatsApp = () => {
     if (props.user && props.user.phone) {
         let phone = String(props.user.phone).replace(/[^0-9]/g, '');

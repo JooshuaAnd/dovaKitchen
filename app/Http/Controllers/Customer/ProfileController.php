@@ -4,23 +4,25 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
     // 1. MENAMPILKAN HALAMAN PROFIL KUSTOMER
+    // Dipanggil oleh: Route [GET] /profile (name: profile.edit) -> merender Customer/Profile/Edit.vue
     public function edit(Request $request)
     {
         // Membuka halaman Vue (Customer/Profile/Edit) 
-        // Sekaligus mengirimkan data diri pengguna yang sedang login saat ini (seperti nama, email, dsb.)
+        // Mengirimkan data profil customer yang sedang login.
         return Inertia::render('Customer/Profile/Edit', [
             'user' => $request->user(),
         ]);
     }
 
     // 2. MEMPERBARUI DATA INFORMASI PROFIL
+    // Dipanggil oleh: Route [PUT] /profile (name: profile.update) dari form di Customer/Profile/Edit.vue
+    // Jika user baru mengisi email untuk pertama kali, otomatis memicu Welcome Campaign via RfmService.
     public function update(Request $request)
     {
         // Mengambil objek model pengguna yang sedang aktif (login)
@@ -29,39 +31,23 @@ class ProfileController extends Controller
         // Melakukan validasi input dari formulir edit profil
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
-            'date_of_birth' => ['required', 'date', 'before:today'], // Tanggal lahir tidak boleh hari ini atau masa depan
-            // Validasi email ini unik, tapi abaikan jika emailnya adalah miliknya sendiri saat ini (supaya tidak error saat dia simpan tanpa ganti email)
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
         ]);
+
+        $hadNoEmail = empty($user->email);
 
         // Mengisi objek pengguna dengan data baru yang sudah divalidasi
         $user->fill($validated);
         // Menyimpan pembaruan tersebut secara permanen ke database
         $user->save();
 
+        if ($hadNoEmail && !empty($user->email)) {
+            app(\App\Services\RfmService::class)->sendAutomatedWelcomeCampaign($user);
+        }
+
         // Mengembalikan pengguna ke halaman profil lagi dengan membawa pesan berhasil
         return back()->with('success', 'Profile updated successfully.');
     }
 
-    // 3. MEMPERBARUI KATA SANDI (PASSWORD)
-    public function updatePassword(Request $request)
-    {
-        // Melakukan validasi keamanan saat mengubah password
-        $validated = $request->validate([
-            // Memastikan pengguna memasukkan password lamanya dengan benar (syarat keamanan)
-            'current_password' => ['required', 'current_password'],
-            // Password baru harus sesuai standar Laravel (biasanya min 8 karakter) dan input konfirmasi (password_confirmation) harus sama (confirmed)
-            'password' => ['required', Password::defaults(), 'confirmed'],
-        ]);
-
-        // Jika validasi lolos, perbarui password pengguna di database
-        $request->user()->update([
-            // Kata sandi wajib diacak/dienkripsi menggunakan sistem Hash Laravel
-            'password' => Hash::make($validated['password']),
-        ]);
-
-        // Mengembalikan ke halaman pengaturan profil dengan konfirmasi keberhasilan
-        return back()->with('success', 'Password updated successfully.');
-    }
 }

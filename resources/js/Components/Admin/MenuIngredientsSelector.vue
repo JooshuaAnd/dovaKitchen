@@ -13,6 +13,8 @@ import {
     Info
 } from 'lucide-vue-next';
 
+// Komponen Anak (Dipakai di Menus/Create.vue & Menus/Edit.vue):
+// Menerima 'modelValue' (array ID bahan terpilih lewat v-model) & 'allergens' (daftar semua bahan dari Controller)
 const props = defineProps({
     modelValue: {
         type: Array,
@@ -24,68 +26,69 @@ const props = defineProps({
     }
 });
 
+// Mengirim event ke form induk (Create.vue / Edit.vue) setiap kali pilihan bahan berubah
 const emit = defineEmits(['update:modelValue']);
 
-// Local reactive allergens list (allows appending newly created ones)
+// Salinan lokal daftar bahan baku agar bahan baru yang dibuat lewat modal bisa langsung muncul tanpa reload halaman
 const allAllergens = ref([...props.allergens]);
 
-// Category presentation configurations
+// Category presentation configurations (Monochromatic & Minimalist)
 const categoryMeta = {
     'Seafood': {
         label: 'Seafood (Makanan Laut)',
         icon: '🦐',
-        accentBg: 'bg-cyan-50',
-        accentBorder: 'border-cyan-200',
-        badgeBg: 'bg-cyan-100 text-cyan-800 border-cyan-200',
-        chipBg: 'bg-cyan-50 text-cyan-800 border-cyan-300 hover:bg-cyan-100'
+        accentBg: 'bg-gray-50',
+        accentBorder: 'border-gray-200',
+        badgeBg: 'bg-gray-100 text-gray-800 border-gray-300',
+        chipBg: 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
     },
     'Meat': {
         label: 'Daging & Unggas (Meat)',
         icon: '🥩',
-        accentBg: 'bg-rose-50',
-        accentBorder: 'border-rose-200',
-        badgeBg: 'bg-rose-100 text-rose-800 border-rose-200',
-        chipBg: 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
+        accentBg: 'bg-gray-50',
+        accentBorder: 'border-gray-200',
+        badgeBg: 'bg-gray-100 text-gray-800 border-gray-300',
+        chipBg: 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
     },
     'Dairy & Telur': {
         label: 'Dairy & Telur (Susu, Olahan, Telur)',
         icon: '🥛',
-        accentBg: 'bg-amber-50',
-        accentBorder: 'border-amber-200',
-        badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
-        chipBg: 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+        accentBg: 'bg-gray-50',
+        accentBorder: 'border-gray-200',
+        badgeBg: 'bg-gray-100 text-gray-800 border-gray-300',
+        chipBg: 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
     },
     'Kacang & Biji': {
         label: 'Kacang & Biji-bijian',
         icon: '🥜',
-        accentBg: 'bg-orange-50',
-        accentBorder: 'border-orange-200',
-        badgeBg: 'bg-orange-100 text-orange-800 border-orange-200',
-        chipBg: 'bg-orange-50 text-orange-800 border-orange-300 hover:bg-orange-100'
+        accentBg: 'bg-gray-50',
+        accentBorder: 'border-gray-200',
+        badgeBg: 'bg-gray-100 text-gray-800 border-gray-300',
+        chipBg: 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
     },
     'Gluten & Gandum': {
         label: 'Gluten & Gandum (Tepung, Mi, Roti)',
         icon: '🌾',
-        accentBg: 'bg-yellow-50',
-        accentBorder: 'border-yellow-200',
-        badgeBg: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        chipBg: 'bg-yellow-50 text-yellow-800 border-yellow-300 hover:bg-yellow-100'
+        accentBg: 'bg-gray-50',
+        accentBorder: 'border-gray-200',
+        badgeBg: 'bg-gray-100 text-gray-800 border-gray-300',
+        chipBg: 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
     },
     'Seasoning': {
         label: 'Bumbu & Penyedap (Seasoning)',
         icon: '🧂',
-        accentBg: 'bg-emerald-50',
-        accentBorder: 'border-emerald-200',
-        badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        chipBg: 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+        accentBg: 'bg-gray-50',
+        accentBorder: 'border-gray-200',
+        badgeBg: 'bg-gray-100 text-gray-800 border-gray-300',
+        chipBg: 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
     },
     'Lainnya': {
         label: 'Preferensi Rasa & Lainnya',
         icon: '🌶️',
-        accentBg: 'bg-purple-50',
-        accentBorder: 'border-purple-200',
-        badgeBg: 'bg-purple-100 text-purple-800 border-purple-200',
-        chipBg: 'bg-purple-50 text-purple-800 border-purple-300 hover:bg-purple-100'
+        accentBg: 'bg-gray-50',
+        accentBorder: 'border-gray-200',
+        badgeBg: 'bg-gray-100 text-gray-800 border-gray-300',
+        chipBg: 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
     }
 };
 
@@ -111,7 +114,7 @@ const orderedCategories = [
     'Lainnya'
 ];
 
-// Group allergens by category
+// Blok Pengelompokan Data: mengelompokkan array bahan baku berdasarkan kolom 'category' untuk ditampilkan per kartu dropdown
 const groupedAllergens = computed(() => {
     const groups = {};
     
@@ -165,7 +168,7 @@ const isSelected = (id) => {
     return props.modelValue.includes(id);
 };
 
-// Toggle a single allergen selection
+// Blok Toggle Pilihan: menambah atau menghapus ID bahan dari array modelValue lalu emit ke form induk
 const toggleAllergen = (id) => {
     const updated = [...props.modelValue];
     const idx = updated.indexOf(id);
@@ -219,6 +222,9 @@ const openAddModal = (defaultCategory = 'Seafood') => {
     showAddModal.value = true;
 };
 
+// Blok Tambah Bahan Baru (Modal Quick-Add):
+// Mengirim request [POST] via Axios ke route 'admin.allergens.store' (/admin/allergens -> AllergenController@store)
+// untuk menyimpan bahan baku baru ke tabel 'allergens' sekaligus langsung memilihnya di form menu.
 const submitNewIngredient = async () => {
     if (!newIngredientName.value.trim()) {
         addErrorMsg.value = 'Nama bahan baku wajib diisi.';
@@ -288,7 +294,7 @@ onUnmounted(() => {
                 <button 
                     type="button" 
                     @click="openAddModal()" 
-                    class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors shadow-xs"
+                    class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-gray-800 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-300 transition-colors shadow-2xs"
                 >
                     <Plus class="w-3.5 h-3.5 mr-1" />
                     Tambah Bahan Baru
@@ -302,7 +308,7 @@ onUnmounted(() => {
                 v-for="(items, category) in groupedAllergens" 
                 :key="category" 
                 class="category-combobox-container relative bg-white rounded-xl border border-gray-200 hover:border-gray-300 transition-all shadow-xs"
-                :class="{'ring-2 ring-blue-500/20 border-blue-400': openCategory === category}"
+                :class="{'ring-2 ring-gray-900/10 border-gray-900': openCategory === category}"
             >
                 <!-- Category Box Trigger -->
                 <div class="p-3.5">
@@ -328,7 +334,7 @@ onUnmounted(() => {
                     <button 
                         type="button"
                         @click.stop="toggleCategory(category)"
-                        class="w-full flex items-center justify-between px-3.5 py-2.5 text-left text-sm bg-gray-50 hover:bg-gray-100/80 border border-gray-200 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        class="w-full flex items-center justify-between px-3.5 py-2.5 text-left text-sm bg-gray-50 hover:bg-gray-100/80 border border-gray-200 rounded-lg transition-colors focus:outline-none focus:ring-1 focus:ring-gray-900"
                     >
                         <span class="truncate text-gray-700 font-medium text-xs sm:text-sm">
                             <template v-if="getSelectedInCategory(items).length === 0">
@@ -343,7 +349,7 @@ onUnmounted(() => {
                         </span>
                         <ChevronDown 
                             class="w-4 h-4 text-gray-400 ml-2 shrink-0 transition-transform duration-200"
-                            :class="{'rotate-180 text-blue-600': openCategory === category}"
+                            :class="{'rotate-180 text-gray-900': openCategory === category}"
                         />
                     </button>
 
@@ -359,7 +365,7 @@ onUnmounted(() => {
                             <button 
                                 type="button" 
                                 @click.stop="toggleAllergen(item.id)" 
-                                class="ml-1.5 opacity-60 hover:opacity-100 hover:text-red-700 focus:outline-none"
+                                class="ml-1.5 opacity-60 hover:opacity-100 hover:text-red-700 focus:outline-none cursor-pointer"
                                 title="Hapus bahan"
                             >
                                 <X class="w-3 h-3" />
@@ -379,17 +385,17 @@ onUnmounted(() => {
                 >
                     <div 
                         v-if="openCategory === category" 
-                        class="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
+                        class="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white rounded-xl shadow-xl border border-gray-300 overflow-hidden"
                     >
                         <!-- Search & Quick Action Header -->
-                        <div class="p-2.5 bg-gray-50 border-b border-gray-100 space-y-2">
+                        <div class="p-2.5 bg-gray-50 border-b border-gray-200 space-y-2">
                             <div class="relative">
                                 <Search class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-gray-400" />
                                 <input 
                                     v-model="searchQueries[category]" 
                                     type="text" 
                                     :placeholder="'Cari ' + category + '...'" 
-                                    class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-200 rounded-md focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                                    class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-gray-300 rounded-md focus:border-gray-900 focus:ring-1 focus:ring-gray-900 outline-none"
                                     @click.stop
                                 >
                             </div>
@@ -401,7 +407,7 @@ onUnmounted(() => {
                                     <button 
                                         type="button" 
                                         @click.stop="selectAllInCategory(category, items)"
-                                        class="text-blue-600 hover:text-blue-800 font-semibold"
+                                        class="text-gray-900 hover:text-black font-bold cursor-pointer"
                                     >
                                         Pilih Semua
                                     </button>
@@ -409,7 +415,7 @@ onUnmounted(() => {
                                     <button 
                                         type="button" 
                                         @click.stop="deselectAllInCategory(category, items)"
-                                        class="text-gray-500 hover:text-gray-700"
+                                        class="text-gray-500 hover:text-gray-700 cursor-pointer"
                                     >
                                         Batal Semua
                                     </button>
@@ -418,24 +424,24 @@ onUnmounted(() => {
                         </div>
 
                         <!-- Checkbox List -->
-                        <div class="max-h-56 overflow-y-auto p-1.5 divide-y divide-gray-50">
+                        <div class="max-h-56 overflow-y-auto p-1.5 divide-y divide-gray-100">
                             <label 
                                 v-for="item in getFilteredItems(category, items)" 
                                 :key="item.id"
-                                class="flex items-center px-3 py-2 rounded-lg hover:bg-gray-50 cursor-pointer select-none transition-colors"
-                                :class="{'bg-blue-50/70 text-blue-900 font-medium': isSelected(item.id)}"
+                                class="flex items-center px-3 py-2 rounded-lg hover:bg-gray-100 cursor-pointer select-none transition-colors"
+                                :class="{'bg-gray-100 text-gray-900 font-semibold': isSelected(item.id)}"
                                 @click.stop
                             >
                                 <input 
                                     type="checkbox" 
                                     :checked="isSelected(item.id)" 
                                     @change="toggleAllergen(item.id)"
-                                    class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
+                                    class="w-4 h-4 text-gray-900 rounded border-gray-300 focus:ring-gray-900 cursor-pointer"
                                 >
-                                <span class="ml-2.5 text-xs sm:text-sm text-gray-700 flex-1" :class="{'text-blue-900 font-semibold': isSelected(item.id)}">
+                                <span class="ml-2.5 text-xs sm:text-sm text-gray-700 flex-1" :class="{'text-gray-950 font-bold': isSelected(item.id)}">
                                     {{ item.name }}
                                 </span>
-                                <Check v-if="isSelected(item.id)" class="w-4 h-4 text-blue-600 ml-2 shrink-0" />
+                                <Check v-if="isSelected(item.id)" class="w-4 h-4 text-gray-900 ml-2 shrink-0" />
                             </label>
 
                             <div v-if="getFilteredItems(category, items).length === 0" class="py-6 text-center text-xs text-gray-500">
@@ -444,18 +450,18 @@ onUnmounted(() => {
                         </div>
 
                         <!-- Bottom add shortcut -->
-                        <div class="p-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs">
+                        <div class="p-2 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs">
                             <button 
                                 type="button" 
                                 @click.stop="openAddModal(category)"
-                                class="text-blue-600 hover:text-blue-800 font-semibold flex items-center"
+                                class="text-gray-900 hover:text-black font-bold flex items-center cursor-pointer"
                             >
                                 <Plus class="w-3 h-3 mr-1" /> Tambah bahan di {{ category }}
                             </button>
                             <button 
                                 type="button" 
                                 @click.stop="openCategory = null"
-                                class="px-2.5 py-1 bg-white hover:bg-gray-100 border border-gray-200 rounded font-medium text-gray-600"
+                                class="px-2.5 py-1 bg-white hover:bg-gray-100 border border-gray-300 rounded font-bold text-gray-700 cursor-pointer"
                             >
                                 Selesai
                             </button>
@@ -467,47 +473,49 @@ onUnmounted(() => {
 
 
         <!-- Add Ingredient Modal -->
-        <div v-if="showAddModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
-                <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
-                    <h3 class="text-lg font-bold text-gray-900 flex items-center">
-                        <Plus class="w-5 h-5 mr-1.5 text-blue-600" />
-                        Tambah Bahan Baku Baru
+        <div v-if="showAddModal" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 sm:p-6">
+            <div class="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-150 sm:max-h-none sm:p-6">
+                <div class="mb-5 flex items-start justify-between gap-3 border-b border-gray-200 pb-4">
+                    <h3 class="flex min-w-0 items-center text-base font-bold leading-6 text-gray-900 sm:text-lg">
+                        <Plus class="mr-1.5 h-5 w-5 shrink-0 text-gray-800" />
+                        <span>Tambah Bahan Baku Baru</span>
                     </h3>
                     <button 
                         type="button" 
                         @click="showAddModal = false" 
-                        class="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100"
+                        class="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 cursor-pointer"
                     >
-                        <X class="w-5 h-5" />
+                        <X class="h-5 w-5" />
                     </button>
                 </div>
 
-                <div v-if="addErrorMsg" class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 font-medium">
+                <div v-if="addErrorMsg" class="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
                     {{ addErrorMsg }}
                 </div>
 
-                <div class="space-y-4">
+                <div class="space-y-5">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">
+                        <label for="new-ingredient-name" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
                             Nama Bahan Baku <span class="text-red-500">*</span>
                         </label>
                         <input 
-                            v-model="newIngredientName" 
-                            type="text" 
+                            id="new-ingredient-name"
+                            v-model="newIngredientName"
+                            type="text"
                             placeholder="Contoh: Lobster, Jamur Enoki, Keju Mozzarella..."
-                            class="w-full text-sm border-gray-300 rounded-lg focus:border-blue-500 focus:ring-blue-500"
+                            class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                             @keyup.enter="submitNewIngredient"
                         >
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">
+                        <label for="new-ingredient-category" class="mb-1.5 block text-xs font-bold text-gray-700 sm:text-sm">
                             Kategori <span class="text-red-500">*</span>
                         </label>
                         <select 
-                            v-model="newIngredientCategory" 
-                            class="w-full text-sm border-gray-300 rounded-lg focus:border-blue-500 focus:ring-blue-500"
+                            id="new-ingredient-category"
+                            v-model="newIngredientCategory"
+                            class="block w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base font-medium text-gray-900 shadow-xs outline-none transition-colors focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                         >
                             <option v-for="cat in orderedCategories" :key="cat" :value="cat">
                                 {{ getCategoryMeta(cat).icon }} {{ getCategoryMeta(cat).label }}
@@ -516,11 +524,11 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <div class="mt-6 flex items-center justify-end space-x-3 pt-3 border-t border-gray-100">
+                <div class="mt-6 flex flex-col-reverse gap-3 border-t border-gray-200 pt-5 sm:flex-row sm:items-center sm:justify-end">
                     <button 
                         type="button" 
                         @click="showAddModal = false" 
-                        class="px-4 py-2 text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+                        class="w-full rounded-xl px-4 py-3 text-sm font-semibold text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800 cursor-pointer sm:w-auto"
                     >
                         Batal
                     </button>
@@ -528,7 +536,7 @@ onUnmounted(() => {
                         type="button" 
                         @click="submitNewIngredient" 
                         :disabled="isSubmittingNew || !newIngredientName.trim()"
-                        class="inline-flex items-center px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm disabled:opacity-50 transition-colors"
+                        class="inline-flex w-full items-center justify-center rounded-xl bg-gray-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-black disabled:opacity-50 cursor-pointer sm:w-auto"
                     >
                         <span v-if="isSubmittingNew">Menyimpan...</span>
                         <span v-else>Simpan & Gunakan</span>

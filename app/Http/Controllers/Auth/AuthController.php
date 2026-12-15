@@ -3,73 +3,58 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    // 1. PROSES PENDAFTARAN (REGISTRASI) AKUN BARU
-    public function register(Request $request)
-    {
-        // Memvalidasi data yang diinput oleh calon pendaftar di form registrasi
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
-            'date_of_birth' => 'required|date|before:today', // Tanggal lahir harus sebelum hari ini
-            'email' => 'required|string|email|max:255|unique:users', // Email wajib unik (belum pernah terdaftar)
-            'password' => 'required|string|min:8', // Password minimal 8 karakter
-        ]);
-
-        // Menyimpan data pengguna baru ke dalam database tabel 'users'
-        $user = User::create([
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'date_of_birth' => $request->date_of_birth,
-            'password' => Hash::make($request->password), // Password harus di-hash (enkripsi) demi keamanan
-        ]);
-
-        // Memasukkan pengguna ke dalam sesi login secara otomatis setelah berhasil mendaftar
-        Auth::login($user);
-
-        // Mengarahkan (redirect) pengguna baru ke halaman pengaturan alergi (onboarding)
-        return redirect()->route('dietary-setup');
-    }
-
-    // 2. PROSES MASUK (LOGIN) KE DALAM SISTEM
+    // 1. PROSES LOGIN ADMIN
+    // Dipanggil oleh: Route [POST] /login (name: login.post) dari form di Auth/Login.vue
+    // Tujuan: Mencocokkan email & password, lalu memastikan user berstatus admin (is_admin = true)
     public function login(Request $request)
     {
         // Memvalidasi input email dan password yang dikirim dari form login
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required',
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        // Mencoba mencocokkan kredensial dengan data di database (proses otentikasi)
+        // Mencoba mencocokkan kredensial dengan data di tabel 'users' (proses otentikasi)
         if (Auth::attempt($credentials)) {
-            // Jika berhasil, buat ulang session untuk mencegah serangan Session Fixation
-            $request->session()->regenerate();
-
-            // Pengecekan peran (role) pengguna
+            // Cek hak akses: hanya akun dengan is_admin = true yang boleh masuk ke Dashboard Admin
             if (auth()->user()->is_admin) {
-                // Jika pengguna adalah Admin, arahkan ke dashboard admin (Manajemen Menu)
-                return redirect()->route('admin.menus.index');
+                // Jika berhasil, buat ulang session untuk mencegah serangan Session Fixation
+                $request->session()->regenerate();
+
+                // Redirect ke [GET] /admin (admin.dashboard -> DashboardController@index)
+                return redirect()->route('admin.dashboard');
             }
 
-            // Jika pengguna adalah Kustomer biasa, arahkan ke halaman katalog menu
-            return redirect()->route('catalog');
+            // Jika ternyata akun pelanggan mencoba login di form admin, langsung logout & tolak
+            Auth::logout();
+
+            session()->flash('error', 'Akun ini tidak memiliki akses administrator.');
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun ini tidak memiliki akses administrator.',
+            ]);
         }
+
+        session()->flash('error', 'Email atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.');
 
         // Jika kredensial salah (email tidak ditemukan atau password tidak cocok), lemparkan error validasi
         throw ValidationException::withMessages([
-            'email' => 'The provided credentials do not match our records.',
+            'email' => 'Email atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.',
         ]);
     }
 
-    // 3. PROSES KELUAR (LOGOUT) DARI SISTEM
+    // 2. PROSES KELUAR (LOGOUT) DARI SISTEM
+    // Dipanggil oleh: Route [GET/POST] /logout (name: logout) dari AdminLayout.vue atau CustomerLayout.vue
     public function logout(Request $request)
     {
         // Menghapus sesi otentikasi pengguna saat ini
@@ -82,6 +67,6 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         // Mengembalikan pengguna ke halaman utama (Landing Page)
-        return redirect('/');
+        return redirect()->route('home');
     }
 }
